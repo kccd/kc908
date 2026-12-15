@@ -1,4 +1,6 @@
 #include <QDebug>
+#include <QRegularExpression>
+#include <stdexcept>
 #include <cstring>
 #include <cstdlib>
 #include <QDateTime>
@@ -100,12 +102,24 @@ uint16_t Package_linux::checksum_gen(uint16_t *buf, uint32_t size)
 
     return ~sum;
 }
-void Package_linux::pack_version(QString &version)
+QString Package_linux::normalize_version(const QString &value)
 {
-    char * status = strcpy(header.version, version.toStdString().c_str());
-    Q_ASSERT(status != NULL);
+    // Both the upgrade dialog and About screen add their own V prefix.
+    const QString v = value.startsWith('v', Qt::CaseInsensitive) ? value.mid(1) : value;
+    static const QRegularExpression format(
+        QStringLiteral("\\A[0-9][A-Za-z0-9]*(?:[._+-][A-Za-z0-9]+)*\\z"));
+    if (v.size() > VERSION_SIZE || !format.match(v).hasMatch())
+        throw std::runtime_error("Invalid version: use 1-23 ASCII characters, e.g. 1.2.3 or 1.2.3-rc1");
+    return v;
+}
+
+void Package_linux::pack_version(const QString &version)
+{
+    const QByteArray text = normalize_version(version).toLatin1();
+    std::memset(header.version, 0, sizeof(header.version));
+    std::memcpy(header.version, text.constData(), text.size());
 #if FILE_DEBUG
-    qDebug() << "version = " << version;
+    qDebug() << "version = " << text;
 #endif
 }
 void  Package_linux::pack_log(QString &log, QString &logEn)

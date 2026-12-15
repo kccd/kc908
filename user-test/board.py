@@ -1,4 +1,4 @@
-"""Locate and validate the separately distributed V15 board support files."""
+"""Locate and validate the separately distributed KC908 board support files."""
 import hashlib
 import io
 import os
@@ -29,7 +29,7 @@ def check(path, expected):
 def extract(path, target):
     if not path.is_file():
         raise ValueError('Supply a separately authorized board kit via KC908_BOARD_ARCHIVE '
-                         'or KC908_V15_INPUTS. It is not distributed here.')
+                         'or KC908_INPUTS. It is not distributed here.')
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != DIGEST:
         raise ValueError('Invalid board archive: {}'.format(path))
@@ -49,7 +49,7 @@ def extract(path, target):
 def prepare(work, apps_only=False):
     # An explicit archive takes precedence over legacy machine settings.
     archive = os.environ.get('KC908_BOARD_ARCHIVE')
-    legacy = os.environ.get('KC908_V15_INPUTS')
+    legacy = os.environ.get('KC908_INPUTS') or os.environ.get('KC908_V15_INPUTS')
     if apps_only and not archive and os.getenv('KC908_STAGE') and os.getenv('KC908_LIBS'):
         inputs = work
         stage = Path(os.environ['KC908_STAGE']).expanduser().resolve()
@@ -69,7 +69,7 @@ def prepare(work, apps_only=False):
     if apps_only:
         return inputs, []
     modules = []
-    for name, digest in manifest('v15.inputs.sha256'):
+    for name, digest in manifest('inputs.sha256'):
         base = ROOT if name.startswith(('sdk/', 'fpga/')) else inputs
         check(base / name, digest)
         if name.startswith('test-modules/'):

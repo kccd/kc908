@@ -1,4 +1,4 @@
-"""Build a custom KC908 V15 package or verify the public ARM application build."""
+"""Build a custom KC908 package or verify the public ARM application build."""
 import argparse
 import hashlib
 import os
@@ -26,7 +26,7 @@ APP_HASHES = {
 def verify(path, expected):
     actual = hashlib.sha256(path.read_bytes()).hexdigest()
     if actual != expected:
-        raise ValueError('V15 checksum mismatch for {}: {}'.format(path, actual))
+        raise ValueError('KC908 checksum mismatch for {}: {}'.format(path, actual))
 
 
 def run(*args):
@@ -101,7 +101,7 @@ def build_fit(mkimage):
     image.write_bytes(data)
 
 
-def package():
+def package(version):
     sdk = HERE.parent / 'sdk'
     run('moc', sdk / 'package_linux.h', '-o', 'moc_package.cpp')
     flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'Qt5Widgets'])
@@ -109,14 +109,15 @@ def package():
         sdk / 'package_linux.cpp', 'moc_package.cpp', sdk / 'tea.cpp',
         *shlex.split(flags.decode()), '-o', 'pack_user_test')
     os.environ['QT_QPA_PLATFORM'] = 'offscreen'
-    run('./pack_user_test', '--v15', Path('image.ub').resolve())
+    run('./pack_user_test', '--version', version, Path('image.ub').resolve())
     release = Path('sdr_908.kc')
     raw = Path('user-test.raw')
+    release.rename(raw)
     # A structurally valid package must also include every input in full.
     with raw.open('rb') as f:
         header = f.read(notice.HEADER)
     if len(header) != notice.HEADER or header[94] > 3:
-        raise ValueError('Invalid V15 package header')
+        raise ValueError('Invalid KC908 package header')
     slots = [('image.ub', 2), ('fpga.bit.bin', 2), ('rootfs.cpio', 2),
              ('rtthread.bin', 4), ('HX9580_RBDrive.bin', 4),
              ('kcsdr_system', 0), ('kcsdr_ui', header[94])]
@@ -124,7 +125,7 @@ def package():
         size, = struct.unpack_from('<I', header, 32 + 8 * i)
         if Path(name).stat().st_size + extra != size:
             raise ValueError('Package payload size mismatch: ' + name)
-    return release, notice.update(raw, release)
+    return release, notice.update(raw, release, version)
 
 
 def main():
@@ -134,14 +135,22 @@ def main():
     mode.add_argument('--apps', action='store_true', help='Only build the ARM applications')
     mode.add_argument('--doctor', action='store_true', help='Check tools and board inputs')
     parser.add_argument('--output', type=Path, help='New package file (never overwrite a different file)')
+    parser.add_argument('--version', help='Firmware version, e.g. 1.2.3')
     args = parser.parse_args()
+    if args.version is not None:
+        try:
+            args.version = notice.normalize_version(args.version)
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif not (args.apps or args.verify or args.doctor):
+        parser.error('Specify a firmware version with make VERSION=1.2.3 or --version 1.2.3')
     os.umask(0o077)
     apps_only = args.apps or args.verify
     if args.output and (apps_only or args.doctor):
         parser.error('--output only applies to full packaging')
     mkimage = board.tools(apps_only)
     root = HERE.parent
-    target = (args.output or root / 'build/v15/sdr_908.kc').absolute()
+    target = (args.output or root / 'build' / (args.version or 'apps') / 'sdr_908.kc').absolute()
     with tempfile.TemporaryDirectory(prefix='kc908-') as temp:
         inputs, modules = board.prepare(Path(temp), apps_only)
         if not apps_only:
@@ -161,7 +170,7 @@ def main():
             if args.verify:
                 for app, digest in APP_HASHES.items():
                     verify(apps_dir / app, digest)
-                print('Verified public V15 ARM applications')
+                print('Verified public KC908 ARM applications')
             print('ARM applications:', apps_dir)
             return
 
@@ -177,7 +186,7 @@ def main():
                 build_rootfs(inputs)
                 initramfs(inputs, modules)
                 build_fit(mkimage)
-                release, digest = package()
+                release, digest = package(args.version)
                 verify(release, digest)
                 if args.output:
                     try:
@@ -188,11 +197,11 @@ def main():
                     os.replace(str(release), str(target))
             finally:
                 os.chdir(str(original))
-    print('Built V15', digest, target)
+    print('Built KC908', args.version, digest, target)
 
 
 if __name__ == '__main__':
     try:
         main()
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        sys.exit('V15: {}'.format(exc))
+        sys.exit('KC908: {}'.format(exc))

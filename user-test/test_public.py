@@ -7,14 +7,14 @@ import board
 
 class PublicTests(unittest.TestCase):
     def test_sdk_manifest(self):
-        sdk = [(path, digest) for path, digest in board.manifest('v15.inputs.sha256')
+        sdk = [(path, digest) for path, digest in board.manifest('inputs.sha256')
                if path.startswith('sdk/')]
         self.assertEqual(len(sdk), 4)
         for path, digest in sdk:
             board.check(board.ROOT / path, digest)
 
     def test_separate_bitstream(self):
-        for path, digest in board.manifest('v15.inputs.sha256'):
+        for path, digest in board.manifest('inputs.sha256'):
             if path.startswith('fpga/'):
                 self.assertIn(digest, (board.ROOT / 'fpga/LICENSE.md').read_text(encoding='utf-8'))
                 if (board.ROOT / path).exists():

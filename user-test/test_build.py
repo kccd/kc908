@@ -65,18 +65,57 @@ class BuildTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     notice.notice('zh')
 
+    def test_version_formats(self):
+        for version in ('2', '1.2.3', '12.34.56-rc1', '1.0.0+build_2', '9' * 23):
+            for prefix in ('', 'v', 'V'):
+                self.assertEqual(notice.normalize_version(prefix + version), version)
+        for value in ('', 'V', 'vV1', '9' * 24, '1..2', '1.', '.2', '1/2',
+                      '1 2', '1\n', '1;echo', '1\x00', '\uff11', '1\\2'):
+            with self.subTest(version=value), self.assertRaises(ValueError):
+                notice.normalize_version(value)
+
     def test_package_structure(self):
         data = bytearray(notice.HEADER)
-        data[:6] = b'LCK\x0015'
+        data[:9] = b'LCK\x001.2.3'
         for i, size in enumerate([1024] + [4] * 7):
             struct.pack_into('<II', data, 28 + 8 * i, len(data), size)
             data.extend(bytes(size))
         struct.pack_into('<H', data, 92, notice.checksum(data))
-        notice.validate(data)
-        for offset in (4, 28, 92, notice.HEADER):
+        notice.validate(data, 'v1.2.3')
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            notice.validate(data, '1.2.4')
+        for bad in (b'', b'V1.2', b'1\x002', b'1' * 24, b'\xff'):
+            changed = bytearray(data)
+            changed[4:28] = bad.ljust(24, b'\0')
+            with self.assertRaises(ValueError):
+                notice.validate(changed)
+        for offset in (0, 28, 92, notice.HEADER):
             changed = bytearray(data)
             changed[offset] ^= 1
             with self.assertRaises(ValueError):
                 notice.validate(changed)
         with self.assertRaises(ValueError):
             notice.validate(data[:-1])
+
+    def test_bilingual_notice_keeps_requested_version(self):
+        data = bytearray(notice.HEADER)
+        data[:4] = b'LCK\0'
+        version = '3.21.0-beta2'
+        data[4:28] = version.encode().ljust(24, b'\0')
+        for i, size in enumerate([1024] + [4] * 7):
+            struct.pack_into('<II', data, 28 + i * 8, len(data), size)
+            data.extend(bytes(size))
+        struct.pack_into('<H', data, 92, notice.checksum(data))
+        src, dst = self.root / 'test.raw', self.root / 'package.kc'
+        src.write_bytes(data)
+        with patch.object(notice, 'HERE', self.root):
+            (self.root / 'notice.en').write_text('New', encoding='utf-8')
+            (self.root / 'notice.zh').write_text('\u65b0', encoding='utf-8')
+            with self.assertRaises(ValueError):
+                notice.update(src, dst, '3.21.1')
+            self.assertFalse(dst.exists())
+            notice.update(src, dst, version)
+        out = dst.read_bytes()
+        notice.validate(out, version)
+        self.assertEqual(out[4:28], data[4:28])
+        self.assertEqual(out[notice.HEADER:notice.HEADER + 3], b'New')

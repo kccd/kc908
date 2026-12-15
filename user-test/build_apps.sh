@@ -13,7 +13,7 @@ out=$(cd "$out" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 libs=${KC908_LIBS:?Set the ARM dependency directory}
-test -d "$libs/liquid_dsp" || { echo "Set KC908_LIBS to the external V15 components/libs directory" >&2; exit 1; }
+test -d "$libs/liquid_dsp" || { echo "Set KC908_LIBS to the external components/libs directory" >&2; exit 1; }
 mkdir "$tmp/components"
 ln -s "$(cd "$libs" && pwd)" "$tmp/components/libs"
 apps="$tmp/build/linux/rootfs/apps"

@@ -1,6 +1,7 @@
 """Apply optional bilingual notes to a complete KC908 upgrade."""
 import argparse
 import hashlib
+import re
 from pathlib import Path
 import struct
 import sys
@@ -27,10 +28,24 @@ def checksum(data):
     return ~total & 0xffff
 
 
-def validate(data):
-    if (len(data) <= END or data[:4] != b'LCK\0' or
-            data[4:28].rstrip(b'\0') != b'15'):
-        raise ValueError('Expected a V15 upgrade')
+def normalize_version(value):
+    """Return exactly the ASCII version stored in the 24-byte device field."""
+    if value.startswith(('V', 'v')):
+        value = value[1:]
+    if len(value) > 23 or not re.fullmatch(r'[0-9][A-Za-z0-9]*(?:[._+-][A-Za-z0-9]+)*', value):
+        raise ValueError('Use 1-23 ASCII characters, e.g. 1.2.3 or 1.2.3-rc1')
+    return value
+
+
+def validate(data, expected_version=None):
+    if len(data) <= END or data[:4] != b'LCK\0':
+        raise ValueError('Expected a KC908 upgrade')
+    field = bytes(data[4:28])
+    version = normalize_version(field.rstrip(b'\0').decode('ascii'))
+    if field != version.encode('ascii').ljust(24, b'\0'):
+        raise ValueError('Malformed version field')
+    if expected_version is not None and version != normalize_version(expected_version):
+        raise ValueError('Package version does not match requested version')
     end = HEADER
     for i in range(8):
         offset, size = struct.unpack_from('<II', data, 28 + i * 8)
@@ -49,13 +64,13 @@ def notice(language):
     return encoded.ljust(SLOT, b'\0')
 
 
-def update(source, target):
+def update(source, target, expected_version=None):
     original = source.read_bytes()
-    validate(original)
+    validate(original, expected_version)
     data = bytearray(original)
     data[HEADER:END] = notice('en') + notice('zh')
     struct.pack_into('<H', data, 92, checksum(data))
-    validate(data)
+    validate(data, expected_version)
     if data[:92] != original[:92] or data[94] != original[94] or data[END:] != original[END:]:
         raise ValueError('Changes outside the notice and checksum')
     digest = hashlib.sha256(data).hexdigest()

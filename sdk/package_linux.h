@@ -23,7 +23,8 @@ class Package_linux : public QObject
 
 public:
     explicit Package_linux(QObject *parent = 0);
-    void     pack_version(QString &version);
+    static QString normalize_version(const QString &value);
+    void     pack_version(const QString &version);
     void     pack_log(QString &log,QString &logEn);
     void     pack_system(QString &system);
     void     pack_rootfs(QString &rootfs);
