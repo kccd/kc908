@@ -1,0 +1,59 @@
+#ifndef APP_TX_COMMON_H
+#define APP_TX_COMMON_H
+#include "app_transmitter.h"
+
+extern char *tx_lg_NULL[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_freq[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_outPort[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_amp[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_IfTrig[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_ModuTrig[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_Trig[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_continue[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_ptt[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_Pkey[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_Auto[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_Manual[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_keyMode[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_keyProg[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_keywpm[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_ModuOnOff[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_On[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_Off[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_signalSource[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_signalSourceBut[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_local[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_mic[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_file[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_type[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_micExt[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_micLocal[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_sine[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_square[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_triangle[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_ModuMode[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_AM[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_FM[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_PM[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_DSB[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_USB[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_LSB[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_IQ[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_AMFreq[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_AMDepth[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_duty[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_FMFreq[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_FMdeviation[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_PMFreq[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_PMdeviation[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_outFreqChanged[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_outAmpChanged[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_back[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_More12[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_More22[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_More13[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_More23[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_More33[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_loadfile_menu_top[LANGUAGE_COUNT][APP_TX_LG_CNT];
+extern char *tx_lg_apply[LANGUAGE_COUNT][APP_TX_LG_CNT];
+#endif

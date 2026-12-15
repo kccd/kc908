@@ -1,0 +1,27 @@
+#!/bin/sh
+# Runs in the original initramfs before it chroots into the installed system.
+set -eu
+ui_sha=@UI_SHA@
+engine_sha=@ENGINE_SHA@
+mkdir -m 700 /run/key-live
+cp /key-bundle/* /run/key-live/
+cd /run/key-live
+sha256sum -c SHA256SUMS
+# Start the installed backend via the original boot sequence. Wait for its
+# child UI, not a PID saved from another boot.
+i=0
+while [ "$i" -lt 60 ]; do
+    ui=$(pidof kcsdr_ui || :)
+    engine=$(pidof kcsdr_system || :)
+    if [ -n "$ui" ] && [ -n "$engine" ] &&
+       [ "$(awk '/^PPid:/{print $2}' "/proc/$ui/status" 2>/dev/null || :)" = "$engine" ] &&
+       printf '%s  %s\n' "$ui_sha" "/proc/$ui/exe" | sha256sum -c - >/dev/null 2>&1 &&
+       printf '%s  %s\n' "$engine_sha" "/proc/$engine/exe" | sha256sum -c - >/dev/null 2>&1; then
+        # Use the installed root namespace for /bin, /dev, /sys and /run.
+        exec ch_root /mnt/ / /bin/sh -c 'exec /run/key-live/key-worker "$1" 0' sh "$ui"
+    fi
+    i=$((i+1))
+    sleep 1
+done
+echo 'KEY-LIVE unable to find verified installed UI and engine'
+exit 1

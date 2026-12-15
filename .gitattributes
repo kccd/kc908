@@ -1,0 +1,7 @@
+* -text
+*.sh text eol=lf
+*.sh.in text eol=lf
+*.py text eol=lf
+Makefile text eol=lf
+*.bit binary
+*.bin binary

@@ -1,0 +1,198 @@
+"""Build a custom KC908 V15 package or verify the public ARM application build."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shlex
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+import board
+import notice
+
+HERE = Path(__file__).resolve().parent
+RUNTIME = HERE / 'runtime'
+EPOCH = 1797321310
+APP_HASHES = {
+    'kcsdr_system': '5d147bf1b620b85527c7727a2fb834e7e2f161c591d0b843de91fc27a5c7beb8',
+    'kcsdr_ui': '36d64a4cbbc34847e10b46eaf2a0b60bb47e5b1e3937136a58bc0fb8221839b4',
+}
+
+
+def verify(path, expected):
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError('V15 checksum mismatch for {}: {}'.format(path, actual))
+
+
+def run(*args):
+    subprocess.run([str(arg) for arg in args], check=True)
+
+
+def newc(entries, first_inode=1):
+    # Fixed metadata and order keep the initramfs independent of host uid and mtime.
+    out = bytearray()
+    for inode, (name, mode, data) in enumerate(entries + [('TRAILER!!!', 0, b'')], first_inode):
+        name = name.encode('ascii') + b'\0'
+        fields = (inode, mode, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(name), 0)
+        out.extend(b'070701' + b''.join(b'%08x' % x for x in fields) + name)
+        out.extend(bytes(-len(out) % 4))
+        out.extend(data)
+        out.extend(bytes(-len(out) % 4))
+    out.extend(bytes(-len(out) % 512))
+    return out
+
+
+def build_rootfs(inputs):
+    # The checked prefix contains only unchanged newc records, without the
+    # two application slots or trailer. Use the same ELF bytes in both places.
+    run('sh', HERE / 'build_apps.sh', Path.cwd())
+    entries = []
+    for name in ('kcsdr_system', 'kcsdr_ui'):
+        data = Path(name).read_bytes()
+        if data[:6] != b'\x7fELF\x01\x01' or data[18:20] != b'\x28\x00':
+            raise ValueError('Expected a 32-bit ARM executable: ' + name)
+        entries.append(('bin/' + name, 0o100755, data))
+    prefix = (inputs / 'rootfs.prefix').read_bytes()
+    # Only the end of the entire archive is padded to a 512-byte block.
+    archive = prefix + newc(entries, first_inode=0x70000000)
+    archive += bytes(-len(archive) % 512)
+    Path('rootfs.cpio').write_bytes(archive)
+
+
+def initramfs(inputs, modules):
+    run('sh', RUNTIME / 'bundle.sh', 'kcsdr_ui', 'kcsdr_system',
+        HERE.parent / 'fpga/kc908_test.bit.bin', 'key-bundle')
+    update = 'etc/init.d/update_rootfs.sh'
+    entries = [('init', 0o100755, (inputs / 'init').read_bytes()),
+               ('test-modules', 0o40755, b''), ('key-bundle', 0o40755, b''),
+               (update, 0o100755, (inputs / update).read_bytes())]
+    for name in sorted(modules):
+        entries.append((name, 0o100400, (inputs / name).read_bytes()))
+    for name in ('hx9508.bit.bin', 'stop-dma', 'panel-init', 'reset-release',
+                 'key-worker', 'switch.sh', 'arm.sh', 'SHA256SUMS'):
+        mode = 0o100400 if name in ('hx9508.bit.bin', 'SHA256SUMS') else 0o100700
+        path = Path('key-bundle') / name
+        entries.append((str(path), mode, path.read_bytes()))
+    archive = Path('key.cpio')
+    archive.write_bytes(newc(entries))
+
+
+def build_fit(mkimage):
+    shutil.copyfile(RUNTIME / 'key.its', 'key.its')
+    image = Path('image.ub')
+    run(mkimage, '-f', 'key.its', image)
+    # PetaLinux 2016.2 mkimage uses wall time. Only normalize the root timestamp.
+    data = bytearray(image.read_bytes())
+    magic, size, root, strings = struct.unpack_from('>4I', data)
+    node, name, prop, length, index = struct.unpack_from('>5I', data, root)
+    if (magic != 0xd00dfeed or size != len(data) or
+            (node, name, prop, length) != (1, 0, 3, 4) or
+            not data.startswith(b'timestamp\0', strings + index)):
+        raise ValueError('Unexpected FIT header or root timestamp')
+    struct.pack_into('>I', data, root + 20, EPOCH)
+    for name in ('kernel.bin', 'system.dtb', 'key.cpio'):
+        if Path(name).read_bytes() not in data:
+            raise ValueError('Missing FIT payload: ' + name)
+    image.write_bytes(data)
+
+
+def package():
+    sdk = HERE.parent / 'sdk'
+    run('moc', sdk / 'package_linux.h', '-o', 'moc_package.cpp')
+    flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'Qt5Widgets'])
+    run('g++', '-O2', '-fPIC', '-std=c++11', '-I', sdk, sdk / 'pack_user_test.cpp',
+        sdk / 'package_linux.cpp', 'moc_package.cpp', sdk / 'tea.cpp',
+        *shlex.split(flags.decode()), '-o', 'pack_user_test')
+    os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+    run('./pack_user_test', '--v15', Path('image.ub').resolve())
+    release = Path('sdr_908.kc')
+    raw = Path('user-test.raw')
+    # A structurally valid package must also include every input in full.
+    with raw.open('rb') as f:
+        header = f.read(notice.HEADER)
+    if len(header) != notice.HEADER or header[94] > 3:
+        raise ValueError('Invalid V15 package header')
+    slots = [('image.ub', 2), ('fpga.bit.bin', 2), ('rootfs.cpio', 2),
+             ('rtthread.bin', 4), ('HX9580_RBDrive.bin', 4),
+             ('kcsdr_system', 0), ('kcsdr_ui', header[94])]
+    for i, (name, extra) in enumerate(slots, 1):
+        size, = struct.unpack_from('<I', header, 32 + 8 * i)
+        if Path(name).stat().st_size + extra != size:
+            raise ValueError('Package payload size mismatch: ' + name)
+    return release, notice.update(raw, release)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--verify', action='store_true', help='Compare the public ARM applications against the reference build')
+    mode.add_argument('--apps', action='store_true', help='Only build the ARM applications')
+    mode.add_argument('--doctor', action='store_true', help='Check tools and board inputs')
+    parser.add_argument('--output', type=Path, help='New package file (never overwrite a different file)')
+    args = parser.parse_args()
+    os.umask(0o077)
+    apps_only = args.apps or args.verify
+    if args.output and (apps_only or args.doctor):
+        parser.error('--output only applies to full packaging')
+    mkimage = board.tools(apps_only)
+    root = HERE.parent
+    target = (args.output or root / 'build/v15/sdr_908.kc').absolute()
+    with tempfile.TemporaryDirectory(prefix='kc908-') as temp:
+        inputs, modules = board.prepare(Path(temp), apps_only)
+        if not apps_only:
+            key = os.environ.get('KC908_PACK_KEY_FILE')
+            path = Path(key).expanduser().resolve() if key else None
+            if not path or not path.is_file() or path.stat().st_size != 16:
+                raise ValueError('Set KC908_PACK_KEY_FILE to a local 16-byte file')
+            if root == path.parent or root in path.parents:
+                raise ValueError('Keep the key file outside the repository')
+            os.environ['KC908_PACK_KEY_FILE'] = str(path)
+        if args.doctor:
+            print('OK: host tools, SDK, FPGA, board files and target libraries')
+            return
+        if apps_only:
+            apps_dir = root / ('build/verify' if args.verify else 'build/apps')
+            run('sh', HERE / 'build_apps.sh', apps_dir)
+            if args.verify:
+                for app, digest in APP_HASHES.items():
+                    verify(apps_dir / app, digest)
+                print('Verified public V15 ARM applications')
+            print('ARM applications:', apps_dir)
+            return
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # Work on the output filesystem for atomic publishing after all checks.
+        with tempfile.TemporaryDirectory(dir=str(target.parent)) as work:
+            original = Path.cwd()
+            try:
+                os.chdir(work)
+                for name in ('kernel.bin', 'system.dtb', 'fpga.bit.bin',
+                             'rtthread.bin', 'HX9580_RBDrive.bin'):
+                    shutil.copyfile(inputs / name, name)
+                build_rootfs(inputs)
+                initramfs(inputs, modules)
+                build_fit(mkimage)
+                release, digest = package()
+                verify(release, digest)
+                if args.output:
+                    try:
+                        os.link(str(release), str(target))
+                    except FileExistsError:
+                        verify(target, digest)
+                else:
+                    os.replace(str(release), str(target))
+            finally:
+                os.chdir(str(original))
+    print('Built V15', digest, target)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        sys.exit('V15: {}'.format(exc))
