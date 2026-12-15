@@ -1,4 +1,4 @@
-# KC908 V15
+# KC908
 
 KC908 用户程序、打包 SDK 和构建工具。项目包含频谱、接收机、比较仪等测量功能，以及频谱模式下 Shift+2 触发的 FPGA 重载和显示恢复逻辑。
 
@@ -17,8 +17,8 @@ KC908 用户程序、打包 SDK 和构建工具。项目包含频谱、接收机
 ## 开始使用
 
 ```sh
-git clone https://github.com/kccd/kc908-user-v15.git
-cd kc908-user-v15
+git clone https://github.com/kccd/kc908.git
+cd kc908
 make test
 ```
 
@@ -46,7 +46,7 @@ make verify
 仅在具备合法、匹配的板级材料时使用。还需安装主机 G++、Qt 5 Widgets 开发包、moc、pkg-config，以及 PetaLinux 的 mkimage 和 dtc。升级说明默认留空，按需编辑 `user-test/notice.zh` 与 `user-test/notice.en`，每种语言限 511 个 UTF-8 字节。
 
 1. 对照 [固定输入清单](user-test/v15.inputs.sha256) 准备内核、设备树、驱动、根文件系统基础数据、加密冷启动位流和控制器固件。设置 `KC908_V15_INPUTS` 指向这些文件的根目录。已持有匹配板级归档的开发者也可单独设置 `KC908_BOARD_ARCHIVE`，脚本将按固定摘要校验后临时解包。
-2. 从 [V15 发布页](https://github.com/kccd/kc908-user-v15/releases/tag/v15) 取得独立 FPGA 附件，阅读 [位流许可](fpga/LICENSE.md)，将 `kc908_test.bit.bin` 放在 `fpga/`。这是运行时位流，不能代替冷启动文件。
+2. 从 [V15 发布页](https://github.com/kccd/kc908/releases/tag/v15) 取得独立 FPGA 附件，阅读 [位流许可](fpga/LICENSE.md)，将 `kc908_test.bit.bin` 放在 `fpga/`。这是运行时位流，不能代替冷启动文件。
 3. 将 `KC908_PACK_KEY_FILE` 设为仓库外、仅授权人员可读的 16 字节二进制密钥文件路径。不要提交密钥或把密钥内容写进命令行。打包工具只检查格式，不能确认密钥与设备匹配。
 4. 运行 `make doctor`，通过后执行 `make`。成功后生成 `build/v15/sdr_908.kc`。失败时旧输出可能仍然存在，请核对命令退出状态及本次输出摘要。
 
