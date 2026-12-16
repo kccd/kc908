@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import tarfile
 
+import devkit
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 ARCHIVE = 'kc908-v15-board-1.tar.xz'
@@ -50,7 +52,7 @@ def generated_file(name):
     return name in ('kernel.bin', 'system.dtb') or name.startswith('test-modules/')
 
 
-def assemble(target, inputs, generated):
+def assemble(target, inputs, generated, development=False):
     # Only the files built in the current invocation may replace board inputs.
     target.mkdir()
     for name, digest in manifest('inputs.sha256'):
@@ -63,18 +65,26 @@ def assemble(target, inputs, generated):
             raise ValueError('Missing or empty board file: ' + name)
         shutil.copyfile(source, out)
         if not generated_file(name):
-            check(out, digest)
+            check(out, devkit.dev_digest(name, digest) if development else digest)
     return target
 
 
-def prepare(work, apps_only=False, build_board=False):
+def prepare(work, apps_only=False, build_board=False, development=False):
     # An explicit archive takes precedence over legacy machine settings.
     archive = os.environ.get('KC908_BOARD_ARCHIVE')
     legacy = os.environ.get('KC908_INPUTS') or os.environ.get('KC908_V15_INPUTS')
-    if apps_only and not archive and os.getenv('KC908_STAGE') and os.getenv('KC908_LIBS'):
+    if development:
+        inputs = devkit.prepare(work / 'development', apps_only)
+        stage, libs = inputs / 'stage', inputs / 'libs'
+        if not apps_only:
+            os.environ['KC908_INITRAMFS'] = str(inputs / 'base.cpio')
+    elif apps_only and not archive and os.getenv('KC908_STAGE') and os.getenv('KC908_LIBS'):
         inputs = work
         stage = Path(os.environ['KC908_STAGE']).expanduser().resolve()
         libs = Path(os.environ['KC908_LIBS']).expanduser().resolve()
+    elif apps_only and not archive and not legacy and not (ROOT / ARCHIVE).exists():
+        inputs = devkit.prepare(work / 'development', True)
+        stage, libs = inputs / 'stage', inputs / 'libs'
     elif archive or not legacy:
         inputs = work / 'board'
         extract(Path(archive).expanduser() if archive else ROOT / ARCHIVE, inputs)
@@ -93,7 +103,7 @@ def prepare(work, apps_only=False, build_board=False):
     for name, digest in manifest('inputs.sha256'):
         base = ROOT if name.startswith(('sdk/', 'fpga/')) else inputs
         if not (build_board and generated_file(name)):
-            check(base / name, digest)
+            check(base / name, devkit.dev_digest(name, digest) if development else digest)
         if name.startswith('test-modules/'):
             modules.append(name)
     return inputs, modules

@@ -38,3 +38,8 @@ __pycache__/
 *.ko
 **/core.[0-9]*
 /board-private/
+
+!/toolchain/inputs/arm-target.tar.xz
+!/toolchain/inputs/rootfs-dev.tar.xz
+!/toolchain/inputs/hardware.tar.xz
+*.kc.test-only

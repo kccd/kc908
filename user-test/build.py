@@ -12,6 +12,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 import board
+import devkit
 import notice
 
 HERE = Path(__file__).resolve().parent
@@ -138,7 +139,13 @@ def main():
     parser.add_argument('--build-board', action='store_true',
                         help='Build kernel, device tree and drivers from source for this package')
     parser.add_argument('--version', help='Firmware version, e.g. 1.2.3')
+    parser.add_argument('--development', action='store_true',
+                        help='Offline test only. Uses a public dummy key and sanitized inputs.')
     args = parser.parse_args()
+    if args.development:
+        if args.output or args.doctor or args.verify or args.apps or args.build_board:
+            parser.error('--development accepts only --version')
+        args.build_board = True
     if args.version is not None:
         try:
             args.version = notice.normalize_version(args.version)
@@ -152,13 +159,20 @@ def main():
         parser.error('--output only applies to full packaging')
     if args.build_board and (apps_only or args.doctor):
         parser.error('--build-board requires a full package')
-    if args.build_board and not os.getenv('KC908_INITRAMFS'):
+    if args.build_board and not args.development and not os.getenv('KC908_INITRAMFS'):
         parser.error('Set KC908_INITRAMFS to an authorized, matching base initramfs')
     mkimage = board.tools(apps_only)
     root = HERE.parent
     target = (args.output or root / 'build' / (args.version or 'apps') / 'sdr_908.kc').absolute()
+    if args.development:
+        target = root / 'build' / 'offline-test' / args.version / 'sdr_908.kc.test-only'
+        print('Offline test only. Not for device installation.', flush=True)
     with tempfile.TemporaryDirectory(prefix='kc908-') as temp:
-        inputs, modules = board.prepare(Path(temp), apps_only, args.build_board)
+        inputs, modules = board.prepare(Path(temp), apps_only, args.build_board, args.development)
+        if args.development:
+            demo = Path(temp) / 'demo.key'
+            demo.write_bytes(devkit.DEV_KEY)
+            os.environ['KC908_PACK_KEY_FILE'] = str(demo)
         if not apps_only:
             key = os.environ.get('KC908_PACK_KEY_FILE')
             path = Path(key).expanduser().resolve() if key else None
@@ -170,7 +184,7 @@ def main():
         if args.build_board:
             generated = Path(temp) / 'generated'
             run('sh', HERE / 'build_board.sh', generated)
-            inputs = board.assemble(Path(temp) / 'assembled', inputs, generated / 'files')
+            inputs = board.assemble(Path(temp) / 'assembled', inputs, generated / 'files', args.development)
         if args.doctor:
             print('OK: host tools, SDK, FPGA, board files and target libraries')
             return
