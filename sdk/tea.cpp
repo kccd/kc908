@@ -1,21 +1,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "tea.h"
-#include <cstdlib>
-#include <fstream>
-#include <stdexcept>
 
 #define MX 			((z>>5^y<<2)+(y>>3^z<<4)^(sum^y)+(k[p&3^e]^z))
 
 Tea::Tea():blockSize(512),xorCode(0x71),delta(0x45e193c4),loopTime(64)
 {
-    const char *path = std::getenv("KC908_PACK_KEY_FILE");
-    if (!path || !*path)
-        throw std::runtime_error("Set KC908_PACK_KEY_FILE to a local 16-byte key file");
-    std::ifstream input(path, std::ios::binary);
-    if (!input.read(reinterpret_cast<char *>(tea_key), sizeof tea_key) ||
-        input.peek() != std::char_traits<char>::eof() || input.bad())
-        throw std::runtime_error("Expected a readable 16-byte key file");
 }
 void Tea::chunk_encrypt(char *buf, const unsigned char *key)
 {
