@@ -16,7 +16,11 @@ private:
     int     xorCode;
     int     delta;
     int     loopTime;
-    unsigned char tea_key[16];
+    const unsigned char tea_key[16] =
+    {
+     161,35,98,33,60,112,252,158,
+     21,77,129,177,151,222,55,164
+    };
 };
 
 #endif // TEA_H
