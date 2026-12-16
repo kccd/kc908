@@ -7,8 +7,9 @@
 | 命令 | 输入 | 产物 |
 | --- | --- | --- |
 | `make test` | Python 3、GNU Make | 离线检查 |
-| `make test-sdk` | 主机 G++、Qt5 Widgets、moc、pkg-config | 使用随机临时密钥的 SDK 测试 |
+| `make test-sdk` | 主机 G++、Qt5 Widgets、moc、pkg-config | 模拟数据打包与解包比对 |
 | `make apps`、`make verify` | ARM 工具链、随附或外部的 stage 和 libs | 两个 ARM 应用，verify 另校验参考摘要 |
+| `make package-github VERSION=1.2.3` | ARM GCC/G++、主机工具和[随附依赖](inputs/README.md) | 完整升级包 `build/github/1.2.3/sdr_908.kc` |
 | `make package-test` | 交叉工具链、打包工具和[随附依赖](inputs/README.md) | 编译内核、设备树、模块和应用，输出不可刷写的测试包 |
 | `make board` | ARM 工具链、内核构建依赖、dtc | 内核、设备树、6 个内核内模块和 6 个独立模块 |
 | `make VERSION=1.2.3` | 用户工程原有外部板级输入、升级密钥、打包环境 | 使用固定版本板级文件打包 |
@@ -29,15 +30,26 @@ make board
 
 未设置 `KC908_INITRAMFS` 时，板级编译用于检查源码，生成的内核没有嵌入配套基础文件系统。切勿将它直接刷入设备。可通过 `DTC` 指定 dtc 可执行文件，默认先查找 PetaLinux 版本，再使用内核构建目录中的 dtc。
 
+## 从仓库构建升级包
+
+```sh
+make test-sdk
+make package-github VERSION=1.2.3
+```
+
+构建使用配套的 ARM GCC 和 G++，主机 Python 需要 ctypes 和 lzma。该目标直接校验并解压仓库内的三份依赖，自动选择基础 initramfs。它不使用外部板级输入、外部应用库或外部密钥文件。设备端使用 SDK 解包，主机在生成最终文件之前比对全部数据段。保留原厂引导，更新内核、应用、用户根文件系统及包内硬件固件。请先在有恢复条件的设备上核对兼容性。
+
 ## 离线测试打包
 
 ```sh
 make package-test VERSION=0.0.1-test
 ```
 
-这一目标使用随附的开发输入和公开演示值，无需下面的环境变量。请勿将 `.kc.test-only` 测试包刷入设备。
+这一目标仅用于流程测试。当前 SDK 不读取脚本指定的演示密钥文件，不能根据文件后缀认定包已隔离。请勿将 `.kc.test-only` 测试包刷入设备。
 
 ## 使用外部授权输入打包
+
+以下是历史兼容入口，仍检查外部密钥路径。当前仓库 SDK 不从该路径读取密钥，不能用此变量更改打包配置。
 
 ```sh
 export KC908_INPUTS="$HOME/kc908-deps/inputs"

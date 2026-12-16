@@ -3,6 +3,8 @@ import hashlib
 import io
 from pathlib import Path
 import struct
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -73,6 +75,16 @@ class BuildTests(unittest.TestCase):
                       '1 2', '1\n', '1;echo', '1\x00', '\uff11', '1\\2'):
             with self.subTest(version=value), self.assertRaises(ValueError):
                 notice.normalize_version(value)
+
+    def test_github_build_requires_version_and_separate_output(self):
+        for args in [[], ['--version', '../bad'], ['--version', '1', '--development'],
+                     ['--version', '1', '--output', 'other.kc'],
+                     ['--version', '1', '--build-board'], ['--apps']]:
+            with self.subTest(args=args):
+                proc = subprocess.run(
+                    [sys.executable, '-B', str(board.HERE / 'build.py'), '--github'] + args,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
 
     def test_package_structure(self):
         data = bytearray(notice.HEADER)

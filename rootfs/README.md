@@ -6,8 +6,12 @@
 
 ## 两个不同的输入
 
-- `KC908_INITRAMFS` 指向内核构建时嵌入的基础 CPIO 文件，使用绝对路径。源码打包要求单独提供。
+- `KC908_INITRAMFS` 指向内核构建时嵌入的基础 CPIO 文件，使用绝对路径。`make package-board` 需要单独提供，`make package-github` 会从随附归档准备。
 - `rootfs.prefix` 是用户系统 CPIO 中保留的基础记录。打包脚本在这些记录之后加入新编译的 kcsdr_system 和 kcsdr_ui，再添加结束记录。完整的 rootfs.cpio 不能直接当作这个前缀。
+
+## 完整升级包
+
+`make package-github VERSION=1.2.3` 在校验后使用随附的基础 CPIO 和用户系统前缀，加入本次编译的两个应用。设备端升级程序使用仓库 SDK，根文件系统无需另置密钥文件。完整升级会重建用户根文件系统，请先备份。登录和网络配置保留随附归档的限制，详见[输入说明](../toolchain/inputs/README.md)。
 
 ## 离线测试
 

@@ -8,6 +8,11 @@ test -f "$stage/usr/include/sndfile.h" && test -f "$stage/usr/include/png.h" || 
     exit 1
 }
 out=$1
+case ${2:-file} in
+    file) unset KC908_RECEIVER_SDK ;;
+    sdk) export KC908_RECEIVER_SDK="$root/sdk" ;;
+    *) echo "Unknown update backend" >&2; exit 2 ;;
+esac
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 tmp=$(mktemp -d)

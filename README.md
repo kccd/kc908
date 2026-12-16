@@ -1,8 +1,8 @@
 # KC908
 
-本工程包括基于开放字体的 KC908 用户程序、Linux 内核、板级驱动与设备树、根文件系统配置、使用外部密钥的打包 SDK 和构建工具。
+本工程包括基于开放字体的 KC908 用户程序、Linux 内核、板级驱动与设备树、根文件系统配置、升级包 SDK 和构建工具。
 
-**请在 Linux 的区分大小写文件系统中克隆或解压。** 内核包含大小写不同的同名文件及符号链接。克隆或解压后进入 `kc908/` 目录，运行 `make test`。准备交叉工具链后可运行 `make board`。仓库包含 [ARM 依赖、清理版文件系统和硬件固件](toolchain/inputs/README.md)，可离线验证从编译到打包的流程。**仅供测试，不能直接刷写。**
+**请在 Linux 的区分大小写文件系统中克隆或解压。** 内核包含大小写不同的同名文件及符号链接。克隆或解压后进入 `kc908/` 目录，运行 `make test`。准备交叉工具链后可运行 `make board`。仓库包含 [ARM 依赖、清理版文件系统和硬件固件](toolchain/inputs/README.md)，可用 `make package-github VERSION=1.2.3` 构建完整的 KC908 升级包。
 
 [编译环境与打包步骤](toolchain/README.md) · [板级验证说明](toolchain/BOARD.md) · [根文件系统](rootfs/README.md) · [位流许可](fpga/LICENSE.md)
 
@@ -17,7 +17,7 @@
 | [rootfs](rootfs/) | 根文件系统配置与外部输入说明 |
 | [toolchain](toolchain/) | 工具链、离线开发依赖和构建说明 |
 | [fpga](fpga/) | 两份原样位流及独立许可 |
-| [sdk](sdk/) | Qt 5 打包工具源码，升级密钥从工程外读取 |
+| [sdk](sdk/) | Qt 5 打包工具和设备端共用的编解码实现 |
 | [user-test](user-test/) | 离线测试、应用和板级构建、运行时换载及打包工具 |
 
 ## 开始使用
@@ -28,7 +28,20 @@ cd kc908
 make test
 ```
 
-离线测试使用 Python 3.6+（含 lzma）和 GNU Make。安装好交叉工具链和打包工具后，执行 `make package-test`，无需外部密钥。该目标只使用公开演示值，输出 `build/offline-test/<版本>/sdr_908.kc.test-only`。测试文件无法通过量产仪器升级，请勿刷写。
+离线测试使用 Python 3.6+（含 lzma）和 GNU Make。准备好[编译环境](toolchain/README.md)后，可在 Linux 上仅使用本仓库的源码和随附依赖构建升级包。
+
+### 从仓库构建完整升级包
+
+```sh
+make test-sdk
+make package-github VERSION=1.2.3
+```
+
+输出为 `build/github/1.2.3/sdr_908.kc`。请按需指定版本号。构建会编译内核、设备树、12 个驱动模块和两个 ARM 应用，并使用仓库内的根文件系统、FPGA 位流与 MCU 固件。设备端升级程序与主机打包程序使用相同的 SDK，无需另行配置板级包或密钥文件。构建结束前，主机用同一份设备端适配代码解包，逐项比对七个数据段。失败时不会发布新包，请检查命令退出状态。
+
+完整包会替换用户根文件系统。请先备份并在有恢复条件的测试机验证。包内无 FSBL 或 U-Boot。现有仪器必须能读取这个 SDK 生成的包，离线比对无法确认首次升级、启动和再次升级。SDK 中的共享值已公开，不能用于证明发布者身份。安装前请通过可信渠道核对发布者和文件摘要。
+
+`make package-test` 只做离线测试，生成 `build/offline-test/<版本>/sdr_908.kc.test-only`。该目标未编入配套的设备端 SDK 适配，请勿刷写。
 
 板级设备树和独立驱动编译入口为 `make board`，使用授权外部输入和升级密钥时，完整源码打包示例为 `make package-board VERSION=1.2.3`。以下保留用户工程的固定输入构建方法。
 
@@ -53,7 +66,7 @@ make verify
 
 1. 对照 [固定输入清单](user-test/inputs.sha256) 准备内核、设备树、驱动、根文件系统基础数据、加密冷启动位流和控制器固件。设置 `KC908_INPUTS` 指向这些文件的根目录。已持有匹配板级归档的开发者也可单独设置 `KC908_BOARD_ARCHIVE`，脚本将按固定摘要校验后临时解包。
 2. 阅读 [位流许可](fpga/LICENSE.md)，确认 `fpga/kc908_test.bit.bin` 校验正确。这是运行时位流，不能代替冷启动文件。
-3. 将 `KC908_PACK_KEY_FILE` 设为仓库外、仅授权人员可读的 16 字节二进制密钥文件路径。不要提交密钥或把密钥内容写进命令行。打包工具只检查格式，不能确认密钥与设备匹配。
+3. 传统构建脚本检查外部 `KC908_PACK_KEY_FILE`，但当前仓库中的 SDK 不从此变量选择密钥。该变量不能改变当前 SDK 的实际行为。如需外部密钥模式，须使用匹配的 SDK 和设备端配置。
 4. 运行 `make doctor`，检查通过后按下文指定版本号打包。
 
 ## 指定固件版本
@@ -71,7 +84,7 @@ make VERSION=1.2.3-rc1
 
 也可执行 `python3 -B user-test/build.py --version 1.2.3`。直接调用已编译的 SDK 时，在准备好输入文件的新目录下运行 `pack_user_test --version 1.2.3 /path/to/image.ub`。默认打完整包，末尾加 `--partial` 可仅打包系统镜像及两个应用。SDK 直接输出 `sdr_908.kc`，双语升级说明由完整构建脚本写入。
 
-`make test-sdk` 使用临时文件和随机密钥检查 SDK 包头及版本校验，需要主机 G++、Qt 5 Widgets、moc 和 pkg-config，无需板级包。仅编译应用或执行检查时无需指定版本号。
+`make test-sdk` 用临时模拟数据检查 SDK 包头、版本号和解包结果，需要主机 G++、Qt 5 Widgets、moc 和 pkg-config，无需板级包。仅编译应用或执行检查时无需指定版本号。
 
 构建流程不会自动烧录设备。公开版 UI 字形与原版不同，未完成实机显示验证。用测试密钥生成的文件仅用于验证构建流程，请勿刷写。
 

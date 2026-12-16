@@ -19,9 +19,11 @@ make package-test VERSION=0.0.1-test
 
 - `make test` 验证归档和成员摘要，检查文件系统的账户、服务和敏感文件。Python 需要支持 lzma。
 - `make apps` 与 `make verify` 在没有外部输入时自动使用本目录的 ARM 归档。修改程序后用 `make apps`，`make verify` 适用于未修改的参考源码。
-- `make package-test` 重新构建内核、设备树、12 个模块和应用。该目标使用 [devkit.py](../../user-test/devkit.py) 中公开的 16 字节演示值，忽略外部升级密钥，独立输出到 `build/offline-test/<版本>/sdr_908.kc.test-only`。如不指定版本号，默认使用 0.0.1-test。
+- `make package-test` 重新构建内核、设备树、12 个模块和应用。该目标仅用于离线验证，当前 SDK 不读取脚本指定的演示密钥文件。独立输出到 `build/offline-test/<版本>/sdr_908.kc.test-only`。如不指定版本号，默认使用 0.0.1-test。
 
-**测试产物不能用于量产仪器升级。请勿改名刷写。** 开发文件系统不含设备升级密钥，不支持量产系统后续更新。原有 `make package-board` 及 `make VERSION=...` 继续要求经授权的外部输入和独立密钥。本目录不会覆盖原有的校验清单。
+- `make package-github VERSION=1.2.3` 使用相同的归档，另行编译使用仓库 SDK 的设备端升级程序，输出 `build/github/1.2.3/sdr_908.kc`。该目标的主机端会解包并逐项比对构建输入。设备端后续升级无需在文件系统内预置独立密钥文件。
+
+**请勿将 package-test 的测试产物改名刷写。** 测试包的设备端读取独立密钥文件，随附文件系统没有该文件。原有 `make package-board` 及 `make VERSION=...` 继续要求经授权的外部输入和独立密钥。本目录不会覆盖原有的校验清单。
 
 ## 清理范围
 

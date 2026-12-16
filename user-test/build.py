@@ -1,5 +1,6 @@
 """Build a custom KC908 package or verify the public ARM application build."""
 import argparse
+import ctypes
 import hashlib
 import os
 from pathlib import Path
@@ -48,10 +49,10 @@ def newc(entries, first_inode=1):
     return out
 
 
-def build_rootfs(inputs):
+def build_rootfs(inputs, github=False):
     # The checked prefix contains only unchanged newc records, without the
     # two application slots or trailer. Use the same ELF bytes in both places.
-    run('sh', HERE / 'build_apps.sh', Path.cwd())
+    run('sh', HERE / 'build_apps.sh', Path.cwd(), 'sdk' if github else 'file')
     entries = []
     for name in ('kcsdr_system', 'kcsdr_ui'):
         data = Path(name).read_bytes()
@@ -102,6 +103,12 @@ def build_fit(mkimage):
     image.write_bytes(data)
 
 
+def payloads(header):
+    return [('image.ub', 2), ('fpga.bit.bin', 2), ('rootfs.cpio', 2),
+            ('rtthread.bin', 4), ('HX9580_RBDrive.bin', 4),
+            ('kcsdr_system', 0), ('kcsdr_ui', header[94])]
+
+
 def package(version):
     sdk = HERE.parent / 'sdk'
     run('moc', sdk / 'package_linux.h', '-o', 'moc_package.cpp')
@@ -119,14 +126,54 @@ def package(version):
         header = f.read(notice.HEADER)
     if len(header) != notice.HEADER or header[94] > 3:
         raise ValueError('Invalid KC908 package header')
-    slots = [('image.ub', 2), ('fpga.bit.bin', 2), ('rootfs.cpio', 2),
-             ('rtthread.bin', 4), ('HX9580_RBDrive.bin', 4),
-             ('kcsdr_system', 0), ('kcsdr_ui', header[94])]
-    for i, (name, extra) in enumerate(slots, 1):
+    for i, (name, extra) in enumerate(payloads(header), 1):
         size, = struct.unpack_from('<I', header, 32 + 8 * i)
         if Path(name).stat().st_size + extra != size:
             raise ValueError('Package payload size mismatch: ' + name)
     return release, notice.update(raw, release, version)
+
+
+def verify_sdk_package(release, version):
+    """Check the freshly built application payloads with the receiver adapter."""
+    sdk = HERE.parent / 'sdk'
+    adapter = HERE.parent / 'components/apps/kcsdr_system/update/sdk_decoder.cpp'
+    data = release.read_bytes()
+    notice.validate(data, version)
+    run('g++', '-std=c++11', '-O2', '-fno-strict-aliasing', '-I', sdk, adapter,
+        sdk / 'tea.cpp', '-shared', '-fPIC', '-o', 'check_package.so')
+    decode = ctypes.CDLL(str(Path('check_package.so').resolve())).tea_decode
+    decode.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    decode.restype = ctypes.c_int
+    # Like the receiver, put the payload in aligned storage, off the packed header.
+    buf = bytearray(memoryview(data)[notice.END:])
+    address = ctypes.addressof(ctypes.c_ubyte.from_buffer(buf))
+    if not decode(address, len(buf)):
+        raise ValueError('Receiver rejected SDK payload')
+    body = memoryview(buf)
+    for i, (name, extra) in enumerate(payloads(data), 1):
+        offset, size = struct.unpack_from('<II', data, 28 + i * 8)
+        start = offset - notice.END
+        part = body[start:start + size]
+        if part[:size - extra] != Path(name).read_bytes():
+            raise ValueError('SDK round-trip mismatch: ' + name)
+        if i <= 3:
+            words = part[:-2]
+            total = sum(words[:len(words) & ~1].cast('H'))
+            if len(words) & 1:
+                total += words[-1]
+            while total >> 16:
+                total = (total & 65535) + (total >> 16)
+            if struct.unpack_from('<H', part, size - 2)[0] != (~total & 65535):
+                raise ValueError('Receiver checksum mismatch: ' + name)
+        elif i in (4, 5):
+            crc = 0xffffffff
+            for word, in struct.iter_unpack('<I', part[:-4]):
+                crc ^= word
+                for _ in range(32):
+                    crc = ((crc << 1) & 0xffffffff) ^ (0x04c11db7 if crc >> 31 else 0)
+            if crc != struct.unpack_from('<I', part, size - 4)[0]:
+                raise ValueError('Receiver CRC mismatch: ' + name)
+    print('Verified all seven SDK payloads against the build inputs')
 
 
 def main():
@@ -139,12 +186,14 @@ def main():
     parser.add_argument('--build-board', action='store_true',
                         help='Build kernel, device tree and drivers from source for this package')
     parser.add_argument('--version', help='Firmware version, e.g. 1.2.3')
-    parser.add_argument('--development', action='store_true',
-                        help='Offline test only. Uses a public dummy key and sanitized inputs.')
+    mode.add_argument('--development', action='store_true', help='Offline test package only')
+    mode.add_argument('--github', action='store_true',
+                      help='Build an upgrade with bundled inputs and the repository SDK')
     args = parser.parse_args()
-    if args.development:
-        if args.output or args.doctor or args.verify or args.apps or args.build_board:
-            parser.error('--development accepts only --version')
+    bundled = args.github or args.development
+    if bundled:
+        if args.output or args.build_board:
+            parser.error('Bundled builds accept only --version')
         args.build_board = True
     if args.version is not None:
         try:
@@ -159,21 +208,25 @@ def main():
         parser.error('--output only applies to full packaging')
     if args.build_board and (apps_only or args.doctor):
         parser.error('--build-board requires a full package')
-    if args.build_board and not args.development and not os.getenv('KC908_INITRAMFS'):
+    if args.build_board and not bundled and not os.getenv('KC908_INITRAMFS'):
         parser.error('Set KC908_INITRAMFS to an authorized, matching base initramfs')
     mkimage = board.tools(apps_only)
     root = HERE.parent
     target = (args.output or root / 'build' / (args.version or 'apps') / 'sdr_908.kc').absolute()
+    if args.github:
+        target = root / 'build' / 'github' / args.version / 'sdr_908.kc'
+        os.environ.pop('KC908_PACK_KEY_FILE', None)
+        print('Building a KC908 upgrade with the repository SDK and bundled inputs.', flush=True)
     if args.development:
         target = root / 'build' / 'offline-test' / args.version / 'sdr_908.kc.test-only'
         print('Offline test only. Not for device installation.', flush=True)
     with tempfile.TemporaryDirectory(prefix='kc908-') as temp:
-        inputs, modules = board.prepare(Path(temp), apps_only, args.build_board, args.development)
+        inputs, modules = board.prepare(Path(temp), apps_only, args.build_board, bundled)
         if args.development:
             demo = Path(temp) / 'demo.key'
             demo.write_bytes(devkit.DEV_KEY)
             os.environ['KC908_PACK_KEY_FILE'] = str(demo)
-        if not apps_only:
+        if not apps_only and not args.github:
             key = os.environ.get('KC908_PACK_KEY_FILE')
             path = Path(key).expanduser().resolve() if key else None
             if not path or not path.is_file() or path.stat().st_size != 16:
@@ -184,7 +237,7 @@ def main():
         if args.build_board:
             generated = Path(temp) / 'generated'
             run('sh', HERE / 'build_board.sh', generated)
-            inputs = board.assemble(Path(temp) / 'assembled', inputs, generated / 'files', args.development)
+            inputs = board.assemble(Path(temp) / 'assembled', inputs, generated / 'files', bundled)
         if args.doctor:
             print('OK: host tools, SDK, FPGA, board files and target libraries')
             return
@@ -207,11 +260,14 @@ def main():
                 for name in ('kernel.bin', 'system.dtb', 'fpga.bit.bin',
                              'rtthread.bin', 'HX9580_RBDrive.bin'):
                     shutil.copyfile(inputs / name, name)
-                build_rootfs(inputs)
+                build_rootfs(inputs, args.github)
                 initramfs(inputs, modules)
                 build_fit(mkimage)
                 release, digest = package(args.version)
                 verify(release, digest)
+                if args.github:
+                    verify_sdk_package(release, args.version)
+                    verify(release, digest)
                 if args.output:
                     try:
                         os.link(str(release), str(target))

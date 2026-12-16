@@ -35,6 +35,12 @@ package-board:
 	@test -n "$$KC908_PACKAGE_VERSION" || { echo "Specify VERSION" >&2; exit 2; }
 	python3 -B user-test/build.py --build-board --version "$$KC908_PACKAGE_VERSION"
 
+.PHONY: package-github
+package-github: export KC908_PACKAGE_VERSION := $(value VERSION)
+package-github:
+	@test -n "$$KC908_PACKAGE_VERSION" || { echo "Specify VERSION" >&2; exit 2; }
+	python3 -B user-test/build.py --github --version "$$KC908_PACKAGE_VERSION"
+
 .PHONY: package-test
 package-test: export KC908_PACKAGE_VERSION := $(value VERSION)
 package-test:

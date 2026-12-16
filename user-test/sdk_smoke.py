@@ -1,4 +1,4 @@
-"""Exercise the Qt packer using only disposable test data and a random key."""
+"""Exercise the Qt packer and SDK receiver using only disposable test data."""
 import os
 from pathlib import Path
 import subprocess
@@ -25,9 +25,15 @@ class SDKTests(unittest.TestCase):
         os.environ.update(KC908_PACK_KEY_FILE=str(key), QT_SELECT='qt5')
         for name in ['image.ub', 'kcsdr_ui', 'kcsdr_system', 'fpga.bit.bin',
                      'rootfs.cpio', 'rtthread.bin', 'HX9580_RBDrive.bin']:
-            Path(name).write_bytes(bytes(4096))
+            Path(name).write_bytes(os.urandom(4096))
         out, _ = build.package('1.2.3-rc1')
         notice.validate(out.read_bytes(), '1.2.3-rc1')
+        build.verify_sdk_package(out, '1.2.3-rc1')
+        # A valid header cannot detect a mismatch with the source application.
+        Path('kcsdr_ui').write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'round-trip mismatch: kcsdr_ui'):
+            build.verify_sdk_package(out, '1.2.3-rc1')
+        Path('kcsdr_ui').write_bytes(os.urandom(4096))
         for value in ['V1.0.0', 'v2', '3.4.5+build_2', '9' * 23]:
             with self.subTest(value=value):
                 out.unlink()
