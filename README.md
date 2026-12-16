@@ -1,18 +1,24 @@
 # KC908
 
-KC908 用户程序、打包 SDK 和构建工具。项目包含频谱、接收机、比较仪等测量功能，以及频谱模式下 Shift+2 触发的 FPGA 重载和显示恢复逻辑。
+本工程包括基于开放字体的 KC908 用户程序、Linux 内核、板级驱动与设备树、根文件系统配置、使用外部密钥的打包 SDK 和构建工具。
 
-**源码可用范围**　克隆后可直接运行离线测试。编译两个 ARM 程序需要匹配的交叉工具链、目标头文件和库。完整打包另需板级文件、运行时位流和设备匹配的升级密钥。仓库不提供量产密钥、板级依赖包或可直接刷写的升级包。
+**请在 Linux 的区分大小写文件系统中克隆或解压。** 内核包含大小写不同的同名文件及符号链接。克隆或解压后进入 `kc908/` 目录，运行 `make test`。准备交叉工具链后可运行 `make board`。完整打包仍需要配套基础文件和外部升级密钥，未提供可直接刷写的固件。
+
+[编译环境与打包步骤](toolchain/README.md) · [板级验证说明](toolchain/BOARD.md) · [根文件系统](rootfs/README.md) · [位流许可](fpga/LICENSE.md)
 
 ## 目录
 
 | 目录 | 内容 |
-| --- | --- |
-| [components/apps/kcsdr_system](components/apps/kcsdr_system) | 测量后端、设备通信、射频控制和校准 |
-| [components/apps/kcsdr_ui](components/apps/kcsdr_ui) | 面板 UI、LVGL 和开放字体点阵 |
-| [sdk](sdk) | Qt 5 打包工具及其源码 |
-| [user-test](user-test) | 构建、输入校验、升级说明、运行时程序和测试 |
-| [fpga](fpga) | 位流用途、校验值及独立许可 |
+|---|---|
+| [components](components/) | 公开版 kcsdr_system 和 kcsdr_ui，含 Noto Sans CJK SC 生成的 24 个字形页 |
+| [linux](linux/) | Linux 4.4.0-xilinx 源码及 KC908 配置 |
+| [drivers](drivers/) | 六个 KC908 独立驱动的源码和 Kbuild 文件 |
+| [device-tree](device-tree/) | 设备树入口及五个包含文件 |
+| [rootfs](rootfs/) | 根文件系统配置与外部输入说明 |
+| [toolchain](toolchain/) | 工具链和构建说明 |
+| [fpga](fpga/) | 两份原样位流及独立许可 |
+| [sdk](sdk/) | Qt 5 打包工具源码，升级密钥从工程外读取 |
+| [user-test](user-test/) | 离线测试、应用和板级构建、运行时换载及打包工具 |
 
 ## 开始使用
 
@@ -22,7 +28,7 @@ cd kc908
 make test
 ```
 
-离线测试使用 Python 3.6+ 和 GNU Make，无需仪器或 FPGA 位流。
+离线测试使用 Python 3.6+ 和 GNU Make。板级设备树和独立驱动编译入口为 `make board`，完整源码打包示例为 `make package-board VERSION=1.2.3`。以下保留用户工程的固定输入构建方法。
 
 ### 编译 ARM 应用
 
@@ -46,7 +52,7 @@ make verify
 仅在具备合法、匹配的板级材料时使用。还需安装主机 G++、Qt 5 Widgets 开发包、moc、pkg-config，以及 PetaLinux 的 mkimage 和 dtc。升级说明默认留空，按需编辑 `user-test/notice.zh` 与 `user-test/notice.en`，每种语言限 511 个 UTF-8 字节。
 
 1. 对照 [固定输入清单](user-test/inputs.sha256) 准备内核、设备树、驱动、根文件系统基础数据、加密冷启动位流和控制器固件。设置 `KC908_INPUTS` 指向这些文件的根目录。已持有匹配板级归档的开发者也可单独设置 `KC908_BOARD_ARCHIVE`，脚本将按固定摘要校验后临时解包。
-2. 从 [KC908 v1.0.0 发布页](https://github.com/kccd/kc908/releases/tag/v1.0.0) 下载并解压独立 FPGA 附件 `kc908-fpga.zip`，阅读 [位流许可](fpga/LICENSE.md)，将 `kc908_test.bit.bin` 放在 `fpga/`。这是运行时位流，不能代替冷启动文件。
+2. 阅读 [位流许可](fpga/LICENSE.md)，确认 `fpga/kc908_test.bit.bin` 校验正确。这是运行时位流，不能代替冷启动文件。
 3. 将 `KC908_PACK_KEY_FILE` 设为仓库外、仅授权人员可读的 16 字节二进制密钥文件路径。不要提交密钥或把密钥内容写进命令行。打包工具只检查格式，不能确认密钥与设备匹配。
 4. 运行 `make doctor`，检查通过后按下文指定版本号打包。
 
@@ -79,6 +85,8 @@ python3 user-test/fonts/generate.py /path/to/NotoSansCJKsc-Regular.otf
 
 ## 授权范围
 
-本项目自有软件，包括用户程序、SDK 和 `user-test` 工具，按 [GNU Affero General Public License 第 3 版](LICENSE)（`AGPL-3.0-only`）发布。分发修改版时请保留相应声明并遵守源代码提供义务。修改后的程序如支持远程网络交互，须按照第 13 条向与其远程交互的用户显著提供相应源码获取方式。
+用户程序、SDK 和 `user-test` 工具中的自有软件，按 [GNU Affero General Public License 第 3 版](LICENSE)（`AGPL-3.0-only`）发布。分发修改版时请保留相应声明并遵守源代码提供义务。修改后的程序如支持远程网络交互，须按照第 13 条向与其远程交互的用户显著提供相应源码获取方式。
 
 第三方代码、字体及资源保留其各自许可，见 [第三方声明](THIRD_PARTY.md)。独立发布的 FPGA 二进制仅允许在 KC908 上使用和随 KC908 固件原样再分发，详见 [FPGA 许可](fpga/LICENSE.md)。FPGA 设计源码及 Vivado 工程未公开。
+
+Linux 内核遵循 [linux/COPYING](linux/COPYING) 和相关文件声明。独立驱动按各文件中的 GPL 声明处理。第三方代码、设备树、资源与位流请先核验各自的分发条件。

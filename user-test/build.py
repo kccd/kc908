@@ -135,6 +135,8 @@ def main():
     mode.add_argument('--apps', action='store_true', help='Only build the ARM applications')
     mode.add_argument('--doctor', action='store_true', help='Check tools and board inputs')
     parser.add_argument('--output', type=Path, help='New package file (never overwrite a different file)')
+    parser.add_argument('--build-board', action='store_true',
+                        help='Build kernel, device tree and drivers from source for this package')
     parser.add_argument('--version', help='Firmware version, e.g. 1.2.3')
     args = parser.parse_args()
     if args.version is not None:
@@ -148,11 +150,15 @@ def main():
     apps_only = args.apps or args.verify
     if args.output and (apps_only or args.doctor):
         parser.error('--output only applies to full packaging')
+    if args.build_board and (apps_only or args.doctor):
+        parser.error('--build-board requires a full package')
+    if args.build_board and not os.getenv('KC908_INITRAMFS'):
+        parser.error('Set KC908_INITRAMFS to an authorized, matching base initramfs')
     mkimage = board.tools(apps_only)
     root = HERE.parent
     target = (args.output or root / 'build' / (args.version or 'apps') / 'sdr_908.kc').absolute()
     with tempfile.TemporaryDirectory(prefix='kc908-') as temp:
-        inputs, modules = board.prepare(Path(temp), apps_only)
+        inputs, modules = board.prepare(Path(temp), apps_only, args.build_board)
         if not apps_only:
             key = os.environ.get('KC908_PACK_KEY_FILE')
             path = Path(key).expanduser().resolve() if key else None
@@ -161,6 +167,10 @@ def main():
             if root == path.parent or root in path.parents:
                 raise ValueError('Keep the key file outside the repository')
             os.environ['KC908_PACK_KEY_FILE'] = str(path)
+        if args.build_board:
+            generated = Path(temp) / 'generated'
+            run('sh', HERE / 'build_board.sh', generated)
+            inputs = board.assemble(Path(temp) / 'assembled', inputs, generated / 'files')
         if args.doctor:
             print('OK: host tools, SDK, FPGA, board files and target libraries')
             return

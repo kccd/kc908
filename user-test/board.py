@@ -46,7 +46,28 @@ def extract(path, target):
                 shutil.copyfileobj(src, dst)
 
 
-def prepare(work, apps_only=False):
+def generated_file(name):
+    return name in ('kernel.bin', 'system.dtb') or name.startswith('test-modules/')
+
+
+def assemble(target, inputs, generated):
+    # Only the files built in the current invocation may replace board inputs.
+    target.mkdir()
+    for name, digest in manifest('inputs.sha256'):
+        if name.startswith(('sdk/', 'fpga/')):
+            continue
+        source = (generated if generated_file(name) else inputs) / name
+        out = target / name
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if not source.is_file() or not source.stat().st_size:
+            raise ValueError('Missing or empty board file: ' + name)
+        shutil.copyfile(source, out)
+        if not generated_file(name):
+            check(out, digest)
+    return target
+
+
+def prepare(work, apps_only=False, build_board=False):
     # An explicit archive takes precedence over legacy machine settings.
     archive = os.environ.get('KC908_BOARD_ARCHIVE')
     legacy = os.environ.get('KC908_INPUTS') or os.environ.get('KC908_V15_INPUTS')
@@ -71,7 +92,8 @@ def prepare(work, apps_only=False):
     modules = []
     for name, digest in manifest('inputs.sha256'):
         base = ROOT if name.startswith(('sdk/', 'fpga/')) else inputs
-        check(base / name, digest)
+        if not (build_board and generated_file(name)):
+            check(base / name, digest)
         if name.startswith('test-modules/'):
             modules.append(name)
     return inputs, modules

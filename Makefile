@@ -20,3 +20,12 @@ test:
 
 test-sdk:
 	python3 -B user-test/sdk_smoke.py
+
+.PHONY: board package-board
+board:
+	sh user-test/build_board.sh
+
+package-board: export KC908_PACKAGE_VERSION := $(value VERSION)
+package-board:
+	@test -n "$$KC908_PACKAGE_VERSION" || { echo "Specify VERSION" >&2; exit 2; }
+	python3 -B user-test/build.py --build-board --version "$$KC908_PACKAGE_VERSION"
