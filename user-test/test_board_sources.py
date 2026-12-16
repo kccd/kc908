@@ -1,5 +1,6 @@
 """Offline checks for the board sources and build input boundaries."""
 import hashlib
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -9,6 +10,18 @@ import board
 
 
 class BoardSources(unittest.TestCase):
+    def test_firmware_version_does_not_override_kernel_version(self):
+        def probe(*args):
+            return subprocess.check_output(
+                ['make', '-s', '--no-print-directory', '-f', 'Makefile', '-f', '-',
+                 'probe', *args], cwd=str(board.ROOT),
+                input=(b'probe:\n'
+                       b'\t@$(MAKE) -C linux kernelversion\n')).strip()
+
+        kernel = probe()
+        self.assertTrue(kernel)
+        self.assertEqual(probe('VERSION=1.2.3-rc1'), kernel)
+
     def test_board_sources(self):
         root = board.ROOT
         config = (root / 'linux/arch/arm/configs/kc908_defconfig').read_bytes()

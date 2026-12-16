@@ -1,3 +1,8 @@
+# VERSION names the firmware here, but the kernel uses it for its major
+# version. Keep it out of both the environment and recursive make flags.
+unexport VERSION
+MAKEOVERRIDES := $(filter-out VERSION=%,$(MAKEOVERRIDES))
+
 .PHONY: all package verify apps doctor test test-sdk
 all: package
 
