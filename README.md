@@ -1,10 +1,111 @@
 # KC908
 
-本工程包括基于开放字体的 KC908 用户程序、Linux 内核、板级驱动与设备树、根文件系统配置、升级包 SDK 和构建工具。
+本仓库包含 KC908 测量程序、Linux 内核、驱动、设备树、文件系统、FPGA 位流、MCU 固件和升级包 SDK。装好编译工具后，可直接从仓库生成完整的 `sdr_908.kc`，无需另行准备板级包、Vivado 工程或独立密钥文件。
 
-**请在 Linux 的区分大小写文件系统中克隆或解压。** 内核包含大小写不同的同名文件及符号链接。克隆或解压后进入 `kc908/` 目录，运行 `make test`。准备交叉工具链后可运行 `make board`。仓库包含 [ARM 依赖、清理版文件系统和硬件固件](toolchain/inputs/README.md)，可用 `make package-github VERSION=1.2.3` 构建完整的 KC908 升级包。
+使用 [`3bd201f5`](https://github.com/kccd/kc908/commit/3bd201f53c65cb618481afc6095481e4542c34db) 构建的 `1.0.11-rc1` 完整包已在 KC908 上升级成功。其他硬件批次和连续升级仍需单独验证。
 
-[编译环境与打包步骤](toolchain/README.md) · [板级验证说明](toolchain/BOARD.md) · [根文件系统](rootfs/README.md) · [位流许可](fpga/LICENSE.md)
+[编译工具与其他构建目标](toolchain/README.md) · [仓库随附依赖](toolchain/inputs/README.md) · [板级验证](toolchain/BOARD.md) · [根文件系统](rootfs/README.md) · [位流许可](fpga/LICENSE.md)
+
+## 编译环境与完整升级包
+
+以下步骤使用 Bash。请在 Linux 区分大小写、支持符号链接和执行权限的文件系统中操作，例如虚拟机内的 ext4。内核中有仅大小写不同的文件名。源码、工具链和临时目录的路径请避开空格。
+
+### 1. 准备 Linux 主机
+
+下表记录了成功构建 `1.0.11-rc1` 的环境，便于复现。
+
+| 项目 | 实测版本 |
+|---|---|
+| Linux 主机 | Ubuntu 18.04.6 LTS，x86_64 |
+| 主机编译工具 | GCC/G++ 7、GNU Make 4.1、Python 3.6.9、Qt 5.9.5 |
+| 交叉编译工具 | PetaLinux 2016.2 自带的 `arm-linux-gnueabihf` GCC/G++ 4.9.2 |
+| 镜像工具 | PetaLinux 自带的 dtc 1.4.1 和 mkimage 2016.01 |
+
+建议将这套旧版工具链装在独立的编译虚拟机中。以下命令适用于已配置软件源的 Ubuntu 18.04。
+
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  git ca-certificates build-essential bc flex bison gawk perl \
+  python python3 pkg-config qtbase5-dev qtbase5-dev-tools qtchooser \
+  zlib1g-dev libncurses5-dev libssl-dev libselinux1 \
+  libc6-i386 lib32stdc++6 lib32z1 lib32ncurses5 lib32tinfo5 \
+  cpio rsync xz-utils unzip file tofrodos iproute2 diffstat chrpath socat
+```
+
+### 2. 安装 PetaLinux 2016.2
+
+已有可用的 PetaLinux 2016.2 时，直接进入第 3 步。首次安装请从 [AMD/Xilinx 下载入口](https://www.amd.com/en/support/downloads/adaptive-socs-and-fpgas/embedded-software.html) 或已有的授权安装介质取得 `petalinux-v2016.2-final-installer.run`。仓库不含安装器。
+
+先用 `readlink -f /bin/sh` 检查默认 Shell。参考编译机使用 `/bin/bash`。如果显示 `dash`，请先按 PetaLinux 的主机要求配置编译环境。详见 [官方安装指南 UG1144 v2016.2，第 10–14 页](https://docs.amd.com/api/khub/documents/k1Xtgp83OJVCcKYWQxL1xQ/content#page=10)。
+
+在安装器所在目录，以普通用户执行以下命令并按提示接受许可。2016.2 版安装器会在指定的父目录下创建 `petalinux-v2016.2-final`。
+
+```bash
+mkdir -p "$HOME/opt"
+chmod +x ./petalinux-v2016.2-final-installer.run
+./petalinux-v2016.2-final-installer.run "$HOME/opt"
+```
+
+### 3. 配置工具链并检查版本
+
+在同一个终端里执行后续步骤。每次新开终端需要重新导出环境变量。若工具链已安装在 `/opt/petalinux-v2016.2-final`，将第一行改为 `export KC908_PETALINUX=/opt/petalinux-v2016.2-final`。
+
+```bash
+export KC908_PETALINUX="$HOME/opt/petalinux-v2016.2-final"
+export PATH="$KC908_PETALINUX/tools/linux-i386/petalinux/bin:$PATH"
+export CROSS_COMPILE="$KC908_PETALINUX/tools/linux-i386/gcc-arm-linux-gnueabi/bin/arm-linux-gnueabihf-"
+export QT_SELECT=qt5
+export JOBS=4
+
+python3 -c 'import ctypes, lzma, sys; print(sys.version)'
+"${CROSS_COMPILE}gcc" -dumpmachine
+"${CROSS_COMPILE}g++" -dumpversion
+"${CROSS_COMPILE}strip" --version | head -n 1
+pkg-config --modversion Qt5Widgets
+moc -v
+dtc -v
+"$KC908_PETALINUX/tools/linux-i386/petalinux/bin/unexport/mkimage" -V
+```
+
+确认 Python 版本至少为 3.6 且导入模块无报错，目标架构为 `arm-linux-gnueabihf`，Qt Widgets 和 moc 均为 5.x。若某个命令找不到，先检查安装目录。`CROSS_COMPILE` 末尾的连字符需要保留。内存有限时可以调低 `JOBS`。
+
+### 4. 克隆源码并运行测试
+
+进入用于存放源码的目录后执行以下命令。如果已经克隆过项目，可直接在仓库根目录从 `git rev-parse` 这行开始。
+
+```bash
+git clone https://github.com/kccd/kc908.git
+cd kc908
+git rev-parse --short HEAD
+make test
+make test-sdk
+```
+
+`make test` 检查依赖归档、文件摘要和构建逻辑。`make test-sdk` 使用模拟数据验证打包、版本号和解包比对。两项通过后，在仓库根目录继续。直接构建完整包时无需先运行 `make apps`、`make board` 或 `make doctor`。
+
+### 5. 生成并检查完整的 .kc 升级包
+
+```bash
+make package-github VERSION=1.0.11-rc1 &&
+  sha256sum build/github/1.0.11-rc1/sdr_908.kc
+```
+
+**输出文件为 `build/github/1.0.11-rc1/sdr_908.kc`。** 自定义版本时请同步替换命令中的版本号和输出路径。`VERSION` 仅设置升级包版本，内核版本仍为 `4.4.0-xilinx`。
+
+构建会自动校验和解压 [ARM 依赖、文件系统及硬件固件](toolchain/inputs/README.md)，编译内核、设备树、12 个驱动模块和两个 ARM 应用。打包后，主机用设备端适配代码解包并逐项比对七个数据段。成功时日志末尾会出现 `Verified all seven SDK payloads against the build inputs` 和 `Built KC908`，随后上面的命令打印 SHA-256。
+
+同一版本再次构建成功会替换旧包。若构建失败，目录里可能仍有上次的文件，请以本次命令成功退出为准。更换编译环境或构建时间可能改变摘要。
+
+> **升级前请备份。** 完整包会重建用户根文件系统，保留原厂 FSBL 和 U-Boot。构建不会自动写卡或烧录。SDK 的共享值已公开，不能用来确认发布者身份。使用他人提供的文件时，请通过可信渠道核对来源和摘要。
+>
+> `make package-test` 只生成 `.kc.test-only` 离线测试文件，不能代替完整包，请勿改名刷写。`make VERSION=...` 和 `make package-board` 属于需要额外输入的传统流程。
+
+### 版本号和升级说明
+
+版本号以数字开头，支持英文字母、数字及分隔符 `.`、`-`、`_`、`+`。分隔符不能相邻或结尾。可带一个 `v` 或 `V` 前缀，打包前会去掉，剩余部分最长 23 个 ASCII 字符。建议直接使用不带前缀的版本号，例如 `1.2.3`。
+
+升级说明默认留空。可按需编辑 `user-test/notice.zh` 与 `user-test/notice.en`，每种语言限 511 个 UTF-8 字节。
 
 ## 目录
 
@@ -20,73 +121,11 @@
 | [sdk](sdk/) | Qt 5 打包工具和设备端共用的编解码实现 |
 | [user-test](user-test/) | 离线测试、应用和板级构建、运行时换载及打包工具 |
 
-## 开始使用
+## 其他构建方式
 
-```sh
-git clone https://github.com/kccd/kc908.git
-cd kc908
-make test
-```
+只编译两个 ARM 应用可运行 `make apps`。`make verify` 会重新编译参考应用并比对 SHA-256。完整升级包使用配套的设备端 SDK，系统程序的摘要会与参考版本不同。
 
-离线测试使用 Python 3.6+（含 lzma）和 GNU Make。准备好[编译环境](toolchain/README.md)后，可在 Linux 上仅使用本仓库的源码和随附依赖构建升级包。
-
-### 从仓库构建完整升级包
-
-```sh
-make test-sdk
-make package-github VERSION=1.2.3
-```
-
-输出为 `build/github/1.2.3/sdr_908.kc`。请按需指定版本号。构建会编译内核、设备树、12 个驱动模块和两个 ARM 应用，并使用仓库内的根文件系统、FPGA 位流与 MCU 固件。设备端升级程序与主机打包程序使用相同的 SDK，无需另行配置板级包或密钥文件。构建结束前，主机用同一份设备端适配代码解包，逐项比对七个数据段。失败时不会发布新包，请检查命令退出状态。
-
-完整包会替换用户根文件系统。请先备份并在有恢复条件的测试机验证。包内无 FSBL 或 U-Boot。现有仪器必须能读取这个 SDK 生成的包，离线比对无法确认首次升级、启动和再次升级。SDK 中的共享值已公开，不能用于证明发布者身份。安装前请通过可信渠道核对发布者和文件摘要。
-
-`make package-test` 只做离线测试，生成 `build/offline-test/<版本>/sdr_908.kc.test-only`。该目标未编入配套的设备端 SDK 适配，请勿刷写。
-
-板级设备树和独立驱动编译入口为 `make board`，使用授权外部输入和升级密钥时，完整源码打包示例为 `make package-board VERSION=1.2.3`。以下保留用户工程的固定输入构建方法。
-
-### 编译 ARM 应用
-
-参考主机环境为 Ubuntu 18.04.6 x86_64、PetaLinux 2016.2、ARM GCC 4.9.2（arm-linux-gnueabihf）和 GNU Make。工具链默认在 `/opt/petalinux-v2016.2-final`，如有不同可设置 `KC908_PETALINUX` 或指定 `CROSS_COMPILE` 前缀。
-
-默认使用随仓库提供的 [ARM 依赖](toolchain/inputs/README.md)。如需使用自备的匹配库，可同时设置 `KC908_STAGE` 和 `KC908_LIBS`。目录内容按 [ARM 输入清单](user-test/arm-deps.sha256) 校验。
-
-```sh
-make apps
-make verify
-```
-
-- `make apps` 在 `build/apps/` 生成 `kcsdr_system`、`kcsdr_ui` 和编译日志。
-- `make verify` 独立重建到 `build/verify/`，比对公开版本两个程序的 SHA-256。工具链或源码变动可能造成差异。修改源码后应使用 `make apps`。
-- 这两个命令均不需要升级密钥或 FPGA 位流。
-
-### 使用外部授权输入打包
-
-仅在具备合法、匹配的板级材料时使用。还需安装主机 G++、Qt 5 Widgets 开发包、moc、pkg-config，以及 PetaLinux 的 mkimage 和 dtc。升级说明默认留空，按需编辑 `user-test/notice.zh` 与 `user-test/notice.en`，每种语言限 511 个 UTF-8 字节。
-
-1. 对照 [固定输入清单](user-test/inputs.sha256) 准备内核、设备树、驱动、根文件系统基础数据、加密冷启动位流和控制器固件。设置 `KC908_INPUTS` 指向这些文件的根目录。已持有匹配板级归档的开发者也可单独设置 `KC908_BOARD_ARCHIVE`，脚本将按固定摘要校验后临时解包。
-2. 阅读 [位流许可](fpga/LICENSE.md)，确认 `fpga/kc908_test.bit.bin` 校验正确。这是运行时位流，不能代替冷启动文件。
-3. 传统构建脚本检查外部 `KC908_PACK_KEY_FILE`，但当前仓库中的 SDK 不从此变量选择密钥。该变量不能改变当前 SDK 的实际行为。如需外部密钥模式，须使用匹配的 SDK 和设备端配置。
-4. 运行 `make doctor`，检查通过后按下文指定版本号打包。
-
-## 指定固件版本
-
-每次完整打包都要指定版本号。可以这样运行。
-
-```sh
-make VERSION=1.2.3
-make VERSION=1.2.3-rc1
-```
-
-输出分别为 `build/1.2.3/sdr_908.kc` 和 `build/1.2.3-rc1/sdr_908.kc`。相同版本再次打包成功后会替换该版本的旧文件。失败时请检查命令退出状态，避免误用以前的文件。
-
-版本号首字符为数字，后续可使用英文字母、数字以及分隔符 `.`、`-`、`_`、`+`。分隔符不能相邻或结尾。可带一个 `v` 或 `V` 前缀，写入包头前会去掉该前缀，剩余部分最长 23 个 ASCII 字符。升级界面会自行添加 `V`。此参数设置升级包头的版本，不改变 Git 标签、设备树或其他组件的版本。
-
-也可执行 `python3 -B user-test/build.py --version 1.2.3`。直接调用已编译的 SDK 时，在准备好输入文件的新目录下运行 `pack_user_test --version 1.2.3 /path/to/image.ub`。默认打完整包，末尾加 `--partial` 可仅打包系统镜像及两个应用。SDK 直接输出 `sdr_908.kc`，双语升级说明由完整构建脚本写入。
-
-`make test-sdk` 用临时模拟数据检查 SDK 包头、版本号和解包结果，需要主机 G++、Qt 5 Widgets、moc 和 pkg-config，无需板级包。仅编译应用或执行检查时无需指定版本号。
-
-构建流程不会自动烧录设备。公开版 UI 字形与原版不同，未完成实机显示验证。用测试密钥生成的文件仅用于验证构建流程，请勿刷写。
+`make board` 用于单独检查内核、设备树和驱动的编译。传统板级输入、`make doctor` 和 `make package-board` 的用法见[编译工具说明](toolchain/README.md)。
 
 ## 字体
 

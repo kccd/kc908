@@ -2,6 +2,8 @@
 
 在 Linux 的区分大小写文件系统解压源码。保留符号链接和执行权限。避免路径中的空格。参考环境为 Ubuntu 18.04.6 x86_64、PetaLinux 2016.2、arm-linux-gnueabihf GCC 4.9.2 和 Python 3.6 以上。
 
+首次搭建环境请按[项目 README](../README.md) 安装主机依赖和 PetaLinux，再设置工具链路径。仅使用仓库随附文件时，完整升级包的构建目标为 `package-github`。
+
 ## 选择构建目标
 
 | 命令 | 输入 | 产物 |
@@ -62,5 +64,9 @@ make package-board VERSION=1.2.3
 `KC908_INPUTS` 包含 `stage/` 和 `libs/`，也可单独设置 `KC908_STAGE`、`KC908_LIBS`。其余输入按 [输入清单](../user-test/inputs.sha256) 准备。源码打包在全新临时目录生成 kernel.bin、system.dtb 和 test-modules 下的 12 个模块，直接使用本次结果。这 14 项不再要求提供预制文件，其余固定摘要仍须匹配。运行时位流从工程 fpga 目录读取。
 
 两种打包模式均输出 `build/<版本号>/sdr_908.kc`。请为不同测试使用不同版本号。相同版本会替换已有结果。`make doctor` 仅检查原有固定输入模式，不适用于缺少这 14 项的源码构建目录。
+
+如已持有配套板级归档，传统流程也可设置 `KC908_BOARD_ARCHIVE`。单独构建 ARM 应用时，可同时指定 `KC908_STAGE` 与 `KC908_LIBS`，输入仍须通过 [ARM 清单](../user-test/arm-deps.sha256) 校验。
+
+如需单独调用已编译的 SDK，在准备好输入文件的新目录运行 `pack_user_test --version 1.2.3 /path/to/image.ub`。默认生成完整包。加上 `--partial` 只打包系统镜像和两个应用。直接调用 SDK 不会执行完整构建脚本中的双语说明写入和逐段比对。
 
 [根文件系统说明](../rootfs/README.md) 列出配套基础文件和构建边界。编译成功不能证明升级密钥匹配或仪器可启动。请在具备恢复条件的测试机上验证。
