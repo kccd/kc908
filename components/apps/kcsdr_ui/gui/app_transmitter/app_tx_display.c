@@ -458,8 +458,8 @@ static void tx_bsc_obj_setSize(void)
 	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyMode.obj_bck, 70, 44);
 	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyMode.num_bck, 70, 44);
 
-	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyAutoProg.obj_bck, 80, 22);
-	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyAutoProg.num_bck, 70, 22);
+	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyAutoProg.obj_bck, 80, 24);
+	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyAutoProg.num_bck, 70, 24);
 
 	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyAutoWpm.obj_bck, 80, 22);
 	lv_obj_set_size(tx_bsc->tx_AmpTrigKeyAutoWpm.num_bck, 70, 22);
@@ -478,13 +478,13 @@ static void tx_bsc_obj_setSize(void)
 	lv_obj_set_size(tx_bsc->tx_moduTrigKeyMode.obj_bck, 70, 44);
 	lv_obj_set_size(tx_bsc->tx_moduTrigKeyMode.num_bck, 70, 44);
 
-	lv_obj_set_size(tx_bsc->tx_moduTrigKeyAutoProg.obj_bck, 80, 22);
-	lv_obj_set_size(tx_bsc->tx_moduTrigKeyAutoProg.num_bck, 70, 22);
+	lv_obj_set_size(tx_bsc->tx_moduTrigKeyAutoProg.obj_bck, 80, 24);
+	lv_obj_set_size(tx_bsc->tx_moduTrigKeyAutoProg.num_bck, 70, 24);
 
 	lv_obj_set_size(tx_bsc->tx_moduTrigKeyAutoWpm.obj_bck, 80, 22);
 	lv_obj_set_size(tx_bsc->tx_moduTrigKeyAutoWpm.num_bck, 70, 22);
 
-	lv_obj_set_size(tx_bsc->tx_moduMode.obj_bck, 135, 44);
+	lv_obj_set_size(tx_bsc->tx_moduMode.obj_bck, 150, 44);
 	lv_obj_set_size(tx_bsc->tx_moduMode.num_bck, 80, 44);
 
 	lv_obj_set_size(tx_bsc->tx_moduSignal.obj_bck, 180, 44);
@@ -650,7 +650,7 @@ static void tx_bsc_obj_setPos(void)
 	lv_obj_align(tx_bsc->tx_AmpTrigKeyMode.num_bck,tx_bsc->tx_AmpTrigKeyMode.obj_bck ,LV_ALIGN_OUT_RIGHT_MID,2,0);
 	lv_obj_align(tx_bsc->tx_AmpTrigKeyMode.num_txt,tx_bsc->tx_AmpTrigKeyMode.num_bck,LV_ALIGN_IN_LEFT_MID,4,0);
 
-	lv_obj_set_pos(tx_bsc->tx_AmpTrigKeyAutoProg.obj_bck,353,2);
+	lv_obj_set_pos(tx_bsc->tx_AmpTrigKeyAutoProg.obj_bck,353,1);
 	lv_obj_align(tx_bsc->tx_AmpTrigKeyAutoProg.obj_txt,tx_bsc->tx_AmpTrigKeyAutoProg.obj_bck ,LV_ALIGN_IN_LEFT_MID,4,0);
 	lv_obj_align(tx_bsc->tx_AmpTrigKeyAutoProg.num_bck,tx_bsc->tx_AmpTrigKeyAutoProg.obj_bck ,LV_ALIGN_OUT_RIGHT_MID,2,0);
 	lv_obj_align(tx_bsc->tx_AmpTrigKeyAutoProg.num_txt,tx_bsc->tx_AmpTrigKeyAutoProg.num_bck,LV_ALIGN_IN_LEFT_MID,4,0);
@@ -681,7 +681,7 @@ static void tx_bsc_obj_setPos(void)
 	lv_obj_align(tx_bsc->tx_moduTrigKeyMode.num_bck,tx_bsc->tx_moduTrigKeyMode.obj_bck ,LV_ALIGN_OUT_RIGHT_MID,2,0);
 	lv_obj_align(tx_bsc->tx_moduTrigKeyMode.num_txt,tx_bsc->tx_moduTrigKeyMode.num_bck,LV_ALIGN_IN_LEFT_MID,4,0);
 
-	lv_obj_set_pos(tx_bsc->tx_moduTrigKeyAutoProg.obj_bck,634,2);
+	lv_obj_set_pos(tx_bsc->tx_moduTrigKeyAutoProg.obj_bck,634,1);
 	lv_obj_align(tx_bsc->tx_moduTrigKeyAutoProg.obj_txt,tx_bsc->tx_moduTrigKeyAutoProg.obj_bck ,LV_ALIGN_IN_LEFT_MID,4,0);
 	lv_obj_align(tx_bsc->tx_moduTrigKeyAutoProg.num_bck,tx_bsc->tx_moduTrigKeyAutoProg.obj_bck ,LV_ALIGN_OUT_RIGHT_MID,2,0);
 	lv_obj_align(tx_bsc->tx_moduTrigKeyAutoProg.num_txt,tx_bsc->tx_moduTrigKeyAutoProg.num_bck,LV_ALIGN_IN_LEFT_MID,4,0);

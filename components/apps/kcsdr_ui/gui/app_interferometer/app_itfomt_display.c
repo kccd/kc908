@@ -4,14 +4,14 @@ extern itfomt_spec_basic_t * itfomt_spec_bsc;
 itfomt_display_t * itfomt_dis = NULL;
 
 #define ITFMRK_Y_AD_POS 22
-#define ITFMRK_X_HZ_POS 149
-#define ITFMRK_X_M_POS 314
-#define ITFMRK_X_TA_POS 282
-#define ITFMRK_X_ARRO_POS 324
+#define ITFMRK_X_HZ_POS 154
+#define ITFMRK_X_M_POS 351
+#define ITFMRK_TA_WIDTH 164
+#define ITFMRK_X_ARRO_POS 363
 #define ITFMRK_X_AMP_POS 112
 #define ITFMRK_X_DBM_POS 42
 
-#define ITFMRK_X_DELTA_POS	260
+#define ITFMRK_X_DELTA_POS	215
 #define ITFMRK_X_DELTA_POS_Y_OFFSET 3
 
 extern lv_font_t kcfont24equaldgt;
@@ -844,7 +844,7 @@ void itfomt_init_mrkx_lab(float now_amp,lv_obj_t * chart,float now_amp2,lv_obj_t
 
 	itfomt_dis->specMrkDifPhaseCLab[itfomt_dis->marker_cnt] = lv_label_create(itfomt_spec_bsc->bsc_massage_bck[0], NULL);
 	itfomt_dis->specMrkDifPhaseCNumBck[itfomt_dis->marker_cnt] = lv_obj_create(itfomt_spec_bsc->bsc_massage_bck[0], NULL);
-	lv_obj_set_size(itfomt_dis->specMrkDifPhaseCNumBck[itfomt_dis->marker_cnt],65,22);
+	lv_obj_set_size(itfomt_dis->specMrkDifPhaseCNumBck[itfomt_dis->marker_cnt],70,22);
 	itfomt_dis->specMrkDifPhaseCNum[itfomt_dis->marker_cnt] = lv_label_create(itfomt_dis->specMrkDifPhaseCNumBck[itfomt_dis->marker_cnt], NULL);
 	itfomt_dis->specMrkDifPhaseCUnit[itfomt_dis->marker_cnt] = lv_label_create(itfomt_spec_bsc->bsc_massage_bck[0], NULL);
 
@@ -854,7 +854,7 @@ void itfomt_init_mrkx_lab(float now_amp,lv_obj_t * chart,float now_amp2,lv_obj_t
 
 	itfomt_dis->specMrkDifLevCLab[itfomt_dis->marker_cnt] = lv_label_create(itfomt_spec_bsc->bsc_massage_bck[1], NULL);
 	itfomt_dis->specMrkDifLevCNumBck[itfomt_dis->marker_cnt] = lv_obj_create(itfomt_spec_bsc->bsc_massage_bck[1], NULL);
-	lv_obj_set_size(itfomt_dis->specMrkDifLevCNumBck[itfomt_dis->marker_cnt],65,22);
+	lv_obj_set_size(itfomt_dis->specMrkDifLevCNumBck[itfomt_dis->marker_cnt],70,22);
 	itfomt_dis->specMrkDifLevCNum[itfomt_dis->marker_cnt] = lv_label_create(itfomt_dis->specMrkDifLevCNumBck[itfomt_dis->marker_cnt], NULL);
 //	itfomt_dis->specMrkDifLevCUnit[itfomt_dis->marker_cnt] = lv_label_create(itfomt_spec_bsc->bsc_massage_bck1, NULL);
 	/****************/
@@ -882,7 +882,7 @@ void itfomt_init_mrkx_lab(float now_amp,lv_obj_t * chart,float now_amp2,lv_obj_t
 		{
 			lv_style_copy(&itfomt_dis->style_MxLabPhase[i], &lv_style_plain);
 			itfomt_dis->style_MxLabPhase[i].text.font = LV_FONT_DEFAULT;
-			itfomt_dis->style_MxLabPhase[i].text.letter_space = 1;
+			itfomt_dis->style_MxLabPhase[i].text.letter_space = 0;
 			itfomt_dis->style_MxLabPhase[i].text.line_space = 1;
 			itfomt_dis->style_MxLabPhase[i].body.grad_color = LV_COLOR_BLACK;
 			itfomt_dis->style_MxLabPhase[i].body.main_color = LV_COLOR_BLACK;
@@ -907,7 +907,7 @@ void itfomt_init_mrkx_lab(float now_amp,lv_obj_t * chart,float now_amp2,lv_obj_t
 		{
 			lv_style_copy(&itfomt_dis->style_MxLabPhase_t[i], &lv_style_plain);
 			itfomt_dis->style_MxLabPhase_t[i].text.font = LV_FONT_DEFAULT;
-			itfomt_dis->style_MxLabPhase_t[i].text.letter_space = 1;
+			itfomt_dis->style_MxLabPhase_t[i].text.letter_space = 0;
 			itfomt_dis->style_MxLabPhase_t[i].text.line_space = 1;
 			itfomt_dis->style_MxLabPhase_t[i].body.grad_color = LV_COLOR_BLACK;
 			itfomt_dis->style_MxLabPhase_t[i].body.main_color = LV_COLOR_BLACK;
@@ -1007,7 +1007,7 @@ void itfomt_init_mrkx_lab(float now_amp,lv_obj_t * chart,float now_amp2,lv_obj_t
 			lv_obj_align(itfomt_dis->specMrkDifPhaseUnit[i],itfomt_dis->specMrkDifPhaseNum[i],LV_ALIGN_OUT_RIGHT_MID,0,0);
 
 			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCLab[i],base_p_x+108,1+j*21);
-			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCNumBck[i],base_p_x+123-5,1+j*21);
+			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCNumBck[i],base_p_x+113,1+j*21);
 			lv_obj_align(itfomt_dis->specMrkDifPhaseCNum[i],itfomt_dis->specMrkDifPhaseCNumBck[i],LV_ALIGN_IN_RIGHT_MID,0,0);
 //			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCNum[i],2,0);
 			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCUnit[i],base_p_x+184,1+j*21);
@@ -1018,7 +1018,7 @@ void itfomt_init_mrkx_lab(float now_amp,lv_obj_t * chart,float now_amp2,lv_obj_t
 			lv_obj_align(itfomt_dis->specMrkDifLevUnit[i],itfomt_dis->specMrkDifLevNum[i],LV_ALIGN_OUT_RIGHT_MID,0,0);
 
 			lv_obj_set_pos(itfomt_dis->specMrkDifLevCLab[i],base_p_x+108+7,1+j*21);
-			lv_obj_set_pos(itfomt_dis->specMrkDifLevCNumBck[i],base_p_x+123+7-5,1+j*21);
+			lv_obj_set_pos(itfomt_dis->specMrkDifLevCNumBck[i],base_p_x+119,1+j*21);
 //			lv_obj_set_pos(itfomt_dis->specMrkDifLevCNum[i],2,0);
 			lv_obj_align(itfomt_dis->specMrkDifLevCNum[i],itfomt_dis->specMrkDifLevCNumBck[i],LV_ALIGN_IN_RIGHT_MID,0,0);
 //			lv_obj_set_pos(itfomt_dis->specMrkDifLevCUnit[i],base_p_x+184+7,1+j*21);
@@ -1125,8 +1125,8 @@ void itfomt_init_mrkx_ta_text(int64_t freq,lv_obj_t * chart,int64_t freq2,lv_obj
 	char str_mrk_freq[30];	//[17]='\0'
 	init_mrkx_ta_style();
 	itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt] = lv_ta_create(chart, NULL);
-	lv_obj_set_size(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt], 125, 16);
-	lv_obj_set_x(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt],ITFOMTDISLEN-217);
+	lv_obj_set_size(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt], ITFMRK_TA_WIDTH, 16);
+	lv_obj_set_x(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt],ITFOMTDISLEN-ITFMRK_X_HZ_POS-ITFMRK_TA_WIDTH-1);
 
 	for(i=0; i<4; i++)
 	{
@@ -1137,15 +1137,15 @@ void itfomt_init_mrkx_ta_text(int64_t freq,lv_obj_t * chart,int64_t freq2,lv_obj
 	lv_ta_set_one_line(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt], true);
 	lv_ta_set_style(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt],LV_TA_STYLE_BG, &itfomt_dis->style_ta_mrkx[itfomt_dis->marker_cnt]);                   /*set style*/
 	lv_ta_set_cursor_type(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt], LV_CURSOR_UNDERLINE);
-	snprintf(str_mrk_freq,30,"%17ld",freq);
+	snprintf(str_mrk_freq,30,"%17lld",(long long)freq);
 //	debug("mrk_freq=%s\n",str_mrk_freq);
 	insert_comma_symbol(str_mrk_freq,freq);
 	lv_ta_set_text(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt], str_mrk_freq);
 	lv_ta_set_cursor_type(itfomt_dis->ta_mrkx[0][itfomt_dis->marker_cnt],LV_CURSOR_HIDDEN);
 	/******************************************************/
 	itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt] = lv_ta_create(chart2, NULL);
-	lv_obj_set_size(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt], 125, 16);
-	lv_obj_set_x(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt],ITFOMTDISLEN-217);
+	lv_obj_set_size(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt], ITFMRK_TA_WIDTH, 16);
+	lv_obj_set_x(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt],ITFOMTDISLEN-ITFMRK_X_HZ_POS-ITFMRK_TA_WIDTH-1);
 
 	for(i=0; i<4; i++)
 	{
@@ -1156,8 +1156,7 @@ void itfomt_init_mrkx_ta_text(int64_t freq,lv_obj_t * chart,int64_t freq2,lv_obj
 	lv_ta_set_one_line(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt], true);
 	lv_ta_set_style(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt],LV_TA_STYLE_BG, &itfomt_dis->style_ta_mrkx[itfomt_dis->marker_cnt]);                   /*set style*/
 	lv_ta_set_cursor_type(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt], LV_CURSOR_UNDERLINE);
-	snprintf(str_mrk_freq,30,"%17ld",freq);
-//	debug("mrk_freq=%s\n",str_mrk_freq);
+	snprintf(str_mrk_freq,30,"%17lld",(long long)freq2);
 	insert_comma_symbol(str_mrk_freq,freq2);
 	lv_ta_set_text(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt], str_mrk_freq);
 	lv_ta_set_cursor_type(itfomt_dis->ta_mrkx[1][itfomt_dis->marker_cnt],LV_CURSOR_HIDDEN);
@@ -1169,7 +1168,7 @@ void itfomt_mrk_taStyle_return(uint8_t style)
 	{
 		if(itfomt_dis->mrk_onoff[i] == ON1)
 		{
-			lv_obj_set_size(itfomt_dis->ta_mrkx[0][i], 125, 16);
+			lv_obj_set_size(itfomt_dis->ta_mrkx[0][i], ITFMRK_TA_WIDTH, 16);
 			lv_ta_set_style(itfomt_dis->ta_mrkx[0][i],LV_TA_STYLE_BG, &itfomt_dis->style_ta_mrkx[i]);
 			lv_obj_align(itfomt_dis->ta_mrkx[0][i] ,itfomt_dis->spec_mrkx_Hz_lab[0][i],LV_ALIGN_OUT_LEFT_MID,-1,0);
 		}
@@ -1938,7 +1937,7 @@ static void itfomt_spec_mrk_lab_pos_refresh(lv_obj_t * chart,lv_obj_t* chart2)
 			lv_obj_align(itfomt_dis->specMrkDifPhaseUnit[i],itfomt_dis->specMrkDifPhaseNum[i],LV_ALIGN_OUT_RIGHT_MID,0,0);
 
 			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCLab[i],base_p_x+108,1+j*20);
-			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCNumBck[i],base_p_x+123-5,1+j*20);
+			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCNumBck[i],base_p_x+113,1+j*20);
 			lv_obj_align(itfomt_dis->specMrkDifPhaseCNum[i],itfomt_dis->specMrkDifPhaseCNumBck[i],LV_ALIGN_IN_RIGHT_MID,0,0);
 //			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCNum[i],2,0);w
 			lv_obj_set_pos(itfomt_dis->specMrkDifPhaseCUnit[i],base_p_x+184,1+j*20);
@@ -1948,7 +1947,7 @@ static void itfomt_spec_mrk_lab_pos_refresh(lv_obj_t * chart,lv_obj_t* chart2)
 			lv_obj_align(itfomt_dis->specMrkDifLevUnit[i],itfomt_dis->specMrkDifLevNum[i],LV_ALIGN_OUT_RIGHT_MID,0,0);
 
 			lv_obj_set_pos(itfomt_dis->specMrkDifLevCLab[i],base_p_x+108+7,1+j*20);
-			lv_obj_set_pos(itfomt_dis->specMrkDifLevCNumBck[i],base_p_x+123+7-5,1+j*20);
+			lv_obj_set_pos(itfomt_dis->specMrkDifLevCNumBck[i],base_p_x+119,1+j*20);
 			lv_obj_align(itfomt_dis->specMrkDifLevCNum[i],itfomt_dis->specMrkDifLevCNumBck[i],LV_ALIGN_IN_RIGHT_MID,0,0);
 //			lv_obj_set_pos(itfomt_dis->specMrkDifLevCNum[i],2,0);w
 			j++;

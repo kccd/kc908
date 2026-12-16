@@ -1,5 +1,8 @@
 #include "app_recv_dpx.h"
 
+/* Only DPX panels hide the trace text directly behind the color controls. */
+static lv_style_t dpx_panel_style;
+
 uint16_t dpx_color_dislen = 1824;
 uint16_t dpx_color_dislenSel = 1100;
 lv_color_int_t dpx_colordis[2000];
@@ -1128,7 +1131,9 @@ static void recvDpxInitDis(void)
 		return ;
 	}
 	apprecv_bsc->newMsgWinObj = lv_obj_create(recv_init_str->app_recv_father_obj,NULL);
-	lv_obj_set_style(apprecv_bsc->newMsgWinObj,&apprecv_bsc->newMsgWinstyle);
+	lv_style_copy(&dpx_panel_style, &apprecv_bsc->newMsgWinstyle);
+    dpx_panel_style.body.opa = LV_OPA_COVER;
+    lv_obj_set_style(apprecv_bsc->newMsgWinObj, &dpx_panel_style);
 	lv_obj_set_size(apprecv_bsc->newMsgWinObj ,380, 130);
 	lv_obj_align(apprecv_bsc->newMsgWinObj,recv_init_str->app_recv_father_obj,LV_ALIGN_CENTER,4,0);
 
@@ -1230,7 +1235,9 @@ static void recvDpxInitDis1(void)
 		return ;
 	}
 	apprecv_bsc->newMsgWinObj = lv_obj_create(recv_init_str->app_recv_father_obj,NULL);
-	lv_obj_set_style(apprecv_bsc->newMsgWinObj,&apprecv_bsc->newMsgWinstyle);
+	lv_style_copy(&dpx_panel_style, &apprecv_bsc->newMsgWinstyle);
+    dpx_panel_style.body.opa = LV_OPA_COVER;
+    lv_obj_set_style(apprecv_bsc->newMsgWinObj, &dpx_panel_style);
 	lv_obj_set_size(apprecv_bsc->newMsgWinObj ,380, 130);
 	lv_obj_align(apprecv_bsc->newMsgWinObj,recv_init_str->app_recv_father_obj,LV_ALIGN_CENTER,4,0);
 
@@ -1336,7 +1343,9 @@ static void appRecvDpxColorModeDisInit(void)
 static void recvDpxInitDis_other(void)
 {
 	apprecv_bsc->newMsgWinObj = lv_obj_create(recv_init_str->app_recv_father_obj,NULL);
-	lv_obj_set_style(apprecv_bsc->newMsgWinObj,&apprecv_bsc->newMsgWinstyle);
+	lv_style_copy(&dpx_panel_style, &apprecv_bsc->newMsgWinstyle);
+    dpx_panel_style.body.opa = LV_OPA_COVER;
+    lv_obj_set_style(apprecv_bsc->newMsgWinObj, &dpx_panel_style);
 	lv_obj_set_size(apprecv_bsc->newMsgWinObj ,380, 260);
 	lv_obj_align(apprecv_bsc->newMsgWinObj,recv_init_str->app_recv_father_obj,LV_ALIGN_CENTER,4,0);
 

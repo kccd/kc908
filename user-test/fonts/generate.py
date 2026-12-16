@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from PIL import ImageFont
+from PIL import Image, ImageFont
 from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).resolve().parent
@@ -33,11 +33,21 @@ def raster(face, char, height, fixed, bits):
     left = (width - ink) // 2
     stride = (width * bits + 7) // 8
     out = bytearray(stride * height)
+    # Keep advances and the baseline unchanged. Integrate coverage across
+    # compressed stems instead of dropping source columns by point sampling.
+    glyph = Image.frombytes('L', mask.size, bytes(mask)).crop(bounds)
+    if glyph.size != (ink, rows):
+        glyph = glyph.resize((ink, rows), Image.Resampling.LANCZOS)
+    # A small decimal point has no fully covered pixel at 16 px. Normalize
+    # its peak while retaining the original mask, baseline and advance.
+    if height == 16 and char == '.':
+        peak = glyph.getextrema()[1]
+        if 0 < peak < 255:
+            glyph = glyph.point(lambda v: v * 255 / peak)
+    coverage = glyph.tobytes()
     for y in range(rows):
-        sy = y0 + (2*y + 1) * (y1-y0) // (2*rows)
         for x in range(ink):
-            sx = x0 + (2*x + 1) * (x1-x0) // (2*ink)
-            pixel = (mask[sy * mask.size[0] + sx] * ((1 << bits) - 1) + 127) // 255
+            pixel = (coverage[y * ink + x] * ((1 << bits) - 1) + 127) // 255
             pos = (x + left) * bits
             out[(top + y) * stride + pos // 8] |= pixel << (8 - bits - pos % 8)
     if not any(out):

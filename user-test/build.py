@@ -19,7 +19,7 @@ RUNTIME = HERE / 'runtime'
 EPOCH = 1797321310
 APP_HASHES = {
     'kcsdr_system': '5d147bf1b620b85527c7727a2fb834e7e2f161c591d0b843de91fc27a5c7beb8',
-    'kcsdr_ui': '36d64a4cbbc34847e10b46eaf2a0b60bb47e5b1e3937136a58bc0fb8221839b4',
+    'kcsdr_ui': '3b58dbbb1c15cf92e01fa19fdef9f10504779cc1fca126f39fb87bbaf6602dcf',
 }
 
 

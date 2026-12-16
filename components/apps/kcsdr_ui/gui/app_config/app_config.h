@@ -90,7 +90,6 @@ typedef enum
 	MENU_SOURCE_SET,
 	MENU_DMT,//Document management
 	MENU_UPDATE_SYS,
-//	MENU_COMPASS,//
 	MENU_REMOTE,//
 	MENU_RESERVED,//
 	MENU_TXCAL,//
@@ -181,7 +180,6 @@ typedef struct {
 	bool syssource_flag;
 	bool sysupdate_flag;
 	bool sysdcmt_flag;
-//	bool syscompass_flag;
 	bool systxcal_flag;
 	bool sysremote_flag;
 }cfg_fun_flag;

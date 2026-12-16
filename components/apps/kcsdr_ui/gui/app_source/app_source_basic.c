@@ -254,21 +254,34 @@ void SrcPMBscRefresh(bool isDis)
 
 static void src_iq_rd_filepath_status_refresh(void)
 {
-	char buf[200];
-	if(src_iqrd_filePath.file_path_flag == false)
+	char buf[sizeof(src_iqrd_filePath.relative_file_path) + 4];
+	lv_obj_t *label = src_bsc->src_iq.IQ_filePath.num_txt;
+	lv_label_set_recolor(label, !src_iqrd_filePath.file_path_flag);
+	if (!src_iqrd_filePath.file_path_flag)
 	{
-		snprintf(buf,200,"#FF0000 %s!#",src_lang_needAdd[str_source.en_lan][APP_SOURCE_NAME]);
+		snprintf(buf, sizeof(buf), "#FF0000 %s!#", src_lang_needAdd[str_source.en_lan][APP_SOURCE_NAME]);
 	}
 	else
 	{
-		snprintf(buf,200,"%s\n",src_iqrd_filePath.relative_file_path);
+		/* Shorten the display only. Preserve the filename and extension, even
+		 * for UTF-8 paths and filenames containing a literal '#'. */
+		const char *path = src_iqrd_filePath.relative_file_path;
+		const lv_style_t *style = lv_obj_get_style(label);
+		lv_coord_t available = lv_obj_get_width(lv_obj_get_parent(label)) - 20;
+		size_t len = strnlen(path, sizeof(src_iqrd_filePath.relative_file_path));
+		size_t first = 0;
+		do
+		{
+			snprintf(buf, sizeof(buf), "%s%.*s", first ? "..." : "", (int)(len-first), path+first);
+			if (lv_txt_get_width(buf, strlen(buf), style->text.font,
+					style->text.letter_space, LV_TXT_FLAG_NONE) <= available)
+				break;
+			++first;
+			while (first < len && ((unsigned char)path[first] & 0xc0) == 0x80)
+				++first;
+		} while (first < len);
 	}
-
-	lv_label_set_text(src_bsc->src_iq.IQ_filePath.num_txt,buf);
-//	printf_str("dddd=======\n");
-
-//	lv_obj_set_pos(src_bsc->src_iq.IQ_filePath.num_txt,10,2);
-//	lv_obj_align(src_bsc->src_iq.IQ_filePath.num_txt,src_bsc->src_iq.IQ_filePath.num_bck,LV_ALIGN_IN_LEFT_MID,8,0);
+	lv_label_set_text(label, buf);
 
 	if(src_iqrd_filePath.file_path_flag == false)
 	{

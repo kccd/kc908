@@ -1,3 +1,4 @@
+#include "../common/ui_text_fit.h"
 #include "app_cfg_dcmt_basic.h"
 #include <png.h>
 #define PNG_BYTES_TO_CHECK 4
@@ -66,12 +67,20 @@ static void dcmt_createPngName(char * Name)
 
 	dcmt_NameBck_obj = lv_obj_create(dcmtPngImg_obj,NULL);
 	lv_obj_set_style(dcmt_NameBck_obj, &dcmtPngImgName_style);
-	lv_obj_set_size(dcmt_NameBck_obj,300,30);
+	lv_coord_t width = lv_obj_get_width(dcmtPngImg_obj);
+	if (width > 780) width = 780;
+	lv_obj_set_size(dcmt_NameBck_obj, width, 30);
 	lv_obj_align(dcmt_NameBck_obj ,dcmtPngImg_obj,LV_ALIGN_IN_TOP_MID,0,0);
 
 	dcmt_NameName_obj = lv_label_create(dcmt_NameBck_obj,NULL);
 	lv_obj_set_style(dcmt_NameName_obj, &dcmtPngImgName_style);
-	lv_label_set_text(dcmt_NameName_obj,Name);
+	ui_file_label(dcmt_NameName_obj, Name, width);
+    lv_coord_t needed = lv_obj_get_width(dcmt_NameName_obj) + 4;
+    if (needed < 300) needed = 300;
+    if (needed < width) {
+        lv_obj_set_width(dcmt_NameBck_obj, needed);
+        lv_obj_align(dcmt_NameBck_obj, dcmtPngImg_obj, LV_ALIGN_IN_TOP_MID, 0, 0);
+    }
 	lv_obj_align(dcmt_NameName_obj ,dcmt_NameBck_obj,LV_ALIGN_IN_LEFT_MID,0,0);
 }
 static void cfg_dcmt_open_png(unsigned char *pucImageBuffer,int iWidth, int iHeight)

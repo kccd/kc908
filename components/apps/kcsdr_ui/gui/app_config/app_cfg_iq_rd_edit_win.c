@@ -1,3 +1,4 @@
+#include "../common/ui_text_fit.h"
 #include "app_cfg_iq_rd_edit_win.h"
 #include "math.h"
 static  char *pub_lan_ok[LANGUAGE_COUNT][APP_CONFIG_LAN_COUNT] =
@@ -244,7 +245,7 @@ void WinMsg_iqrd_init(char *str_top,char * str_cnt,uint8_t style,cfg_dcmt_struct
 	WinMsg_iqrd_str->win_topLab_obj = lv_label_create(WinMsg_iqrd_str->win_topBck_obj,NULL);
 	lv_obj_set_style(WinMsg_iqrd_str->win_topLab_obj, &WinMsg_iqrd_str->win_top_style);
 	lv_obj_set_pos(WinMsg_iqrd_str->win_topLab_obj,10,3);
-	lv_label_set_text(WinMsg_iqrd_str->win_topLab_obj,str_top);
+	ui_file_label(WinMsg_iqrd_str->win_topLab_obj, str_top, 780);
 
 
 	WinMsg_iqrd_str->win_cntBck_obj = lv_obj_create(WinMsg_iqrd.now_father_obj,NULL);

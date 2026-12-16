@@ -289,8 +289,7 @@ typedef enum
 	CONFIG,
 	VNA,
 	INTERFEROMETER,
-	COMPASS,
-	TRANSMITTER,
+	TRANSMITTER = 8,  /* 7 is retired. Keep persisted mode IDs stable. */
 	NONE_UI,
 	TRANSCEIVER,
 }UI_STATUS;

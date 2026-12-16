@@ -267,6 +267,7 @@ static void obj_style_align(void)
 				else if(pubNumKey->align_style == 31)
 				{
 					lv_obj_align(pubNumKey->numObj,pubNumKey->numUnitBck_obj,LV_ALIGN_IN_RIGHT_MID,0,0);
+					return; /* Comparator compensation has no unit inside its box. */
 				}
 				if(pubNumKey->align_style == 40)
 				{
@@ -1794,6 +1795,11 @@ static void pub_init_style(void)
 		stepStyle.body.grad_color = LV_COLOR_MAKE(0x00, 0x68, 0x8B);
 		stepStyle.body.main_color = LV_COLOR_MAKE(0x00, 0x68, 0x8B);
 	}
+    /* Both signs and all five digits must fit during numeric and step entry. */
+    if (pubNumKey->align_style == 31) {
+        numStyle.text.letter_space = numStyleN.text.letter_space = 0;
+        stepStyle.text.letter_space = strStyle.text.letter_space = 0;
+    }
 }
 void pub_numkey_init(void)
 {

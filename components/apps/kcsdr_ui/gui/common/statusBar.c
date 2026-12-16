@@ -241,7 +241,7 @@ static void statusBar_themeInit(void)
 	//username
 	pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME] = pstr_style[FLAT_LIGHT][STATUS_OBJ_BAR];
 	pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME].text.color = LV_COLOR_WHITE;
-	pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME].text.font = &lv_font_dejavu_30;
+	pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME].text.font = &kcfont30_genp;
 
 //	//	/**
 //	//	 * @brief theme -> flat dark
@@ -501,6 +501,43 @@ extern cfg_all_set_value cfg_set_value;
 //extern const lv_img_dsc_t stop;
 extern bool recv_getRecvMute_Mode(void);
 bool get_recvLevSqlIcon_flag(void);
+static lv_style_t username_small, username_compact;
+
+/* Keep the original centered name whenever it fits. Reposition it as the
+ * visible port, temperature, Shift/Lock and pressure indicators change. */
+static void statusBar_layout_name(void)
+{
+    statusBarStr *bar = &str_statusBar;
+    lv_obj_t *name = bar->pstr_userNameUI;
+    if (!name || !bar->pstr_shiftback || !bar->pstr_heightUI) return;
+    lv_obj_t *icons[] = {bar->pstr_symbol_port2, bar->pstr_symbol_mute,
+                         bar->pstr_symbol_speaker, bar->pstr_temprHigh};
+    int left = 0;
+    for (unsigned i = 0; i < sizeof(icons)/sizeof(icons[0]); ++i) {
+        if (!icons[i] || lv_obj_get_hidden(icons[i])) continue;
+        int edge = lv_obj_get_x(icons[i]) + lv_obj_get_width(icons[i]) + 5;
+        if (edge > left) left = edge;
+    }
+    lv_obj_t *next = lv_obj_get_hidden(bar->pstr_shiftback) ?
+                     bar->pstr_heightUI : bar->pstr_shiftback;
+    int right = lv_obj_get_x(next) - 5;
+    lv_style_t *style = &pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME];
+    const char *text = lv_label_get_text(name);
+    size_t len = strlen(text);
+    if (lv_txt_get_width(text, len, style->text.font,
+                         style->text.letter_space, LV_TXT_FLAG_NONE) > right - left) {
+        style = &username_small;
+        if (lv_txt_get_width(text, len, style->text.font, 0, LV_TXT_FLAG_NONE) > right - left)
+            style = &username_compact;
+    }
+    if (lv_obj_get_style(name) != style) lv_obj_set_style(name, style);
+    int width = lv_obj_get_width(name);
+    int x = (lv_obj_get_width(bar->pstr_statusBarUI) - width) / 2;
+    if (x + width > right) x = right - width;
+    if (x < left) x = left;
+    lv_obj_set_pos(name, x, (lv_obj_get_height(bar->pstr_statusBarUI) - lv_obj_get_height(name))/2);
+}
+
 static void statusBar_disInit(void)
 {
 	/// status bar
@@ -537,7 +574,7 @@ static void statusBar_disInit(void)
 //	uint16_t warn_posy=3;
 //	uint16_t hight_posx = 550;	//m=550 hPa=540
 //	uint16_t hight_posy = 4;
-	uint16_t time_posx =620;
+	uint16_t time_posx = 615; /* 6 px before a two-digit battery voltage. */
 	uint16_t time_posy = 4;
 //	uint16_t voltage_posx=716;
 //	uint16_t voltage_posy=4;
@@ -580,7 +617,12 @@ static void statusBar_disInit(void)
 	lv_label_set_text(str_statusBar.pstr_symbol_port2, SYMBOL_PORT_RX);
 
     /****** 设置用户名窗口 ******/
-	str_statusBar.pstr_userNameUI = lv_label_create(str_statusBar.pstr_statusBarUI, NULL);
+	lv_style_copy(&username_small, &pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME]);
+    username_small.text.font = &kcfont24_genp;
+    username_small.text.letter_space = 0;
+    lv_style_copy(&username_compact, &username_small);
+    username_compact.text.font = &kcfont16_genp;
+    str_statusBar.pstr_userNameUI = lv_label_create(str_statusBar.pstr_statusBarUI, NULL);
 	lv_obj_set_style(str_statusBar.pstr_userNameUI, &pstr_style[FLAT_LIGHT][STATUS_OBJ_USERNAME]);
 	lv_label_set_text(str_statusBar.pstr_userNameUI,cfg_set_value.USER_NAME_buf);
 	lv_obj_align(str_statusBar.pstr_userNameUI,NULL,LV_ALIGN_CENTER,0,0);
@@ -671,11 +713,12 @@ static void statusBar_disInit(void)
 	warning_obj_created = 1;
 
 	lv_obj_align(str_statusBar.pstr_voltageUI,str_statusBar.pstr_symbol_bat,LV_ALIGN_OUT_LEFT_MID,-2,0);
+    statusBar_layout_name();
 }
 void statusBarRefreshUserName(void)
 {
-	lv_label_set_text(str_statusBar.pstr_userNameUI,cfg_set_value.USER_NAME_buf);
-	lv_obj_align(str_statusBar.pstr_userNameUI,NULL,LV_ALIGN_CENTER,0,0);
+    lv_label_set_text(str_statusBar.pstr_userNameUI,cfg_set_value.USER_NAME_buf);
+    statusBar_layout_name();
 }
 extern void recvSetLevSqlSoundIconFirstFlag(bool flag);
 static bool is_disp_speaker = false;
@@ -1036,7 +1079,10 @@ static void statusBar_refresh_dis(void)
 		lv_label_set_text(str_statusBar.pstr_shift,"shift");
 		lv_obj_set_hidden(str_statusBar.pstr_shiftback, !GetShiftFlag());
 	}
-	lv_obj_align(str_statusBar.pstr_shiftback,str_statusBar.pstr_heightUI,LV_ALIGN_OUT_LEFT_BOTTOM,-1,2);
+	lv_obj_align(str_statusBar.pstr_heightUI,str_statusBar.pstr_timeUI,LV_ALIGN_OUT_LEFT_MID,-5,0);
+    lv_obj_align(str_statusBar.pstr_shift,NULL,LV_ALIGN_CENTER,0,0);
+    lv_obj_align(str_statusBar.pstr_shiftback,str_statusBar.pstr_heightUI,LV_ALIGN_OUT_LEFT_BOTTOM,-1,2);
+    statusBar_layout_name();
 
 
 

@@ -187,16 +187,6 @@ static int app_cfg_sysupdate_fun(void * param)//进入更新界面的入口函�
     return 0;
 }
 
-//extern void app_cfg_compass(void);
-//static int app_cfg_Compass_fun(void* param)
-//{
-//	cfg_flag.syscompass_flag = true;
-//	app_cfg_compass();
-//	return 0;
-//}
-
-
-
 extern void app_cfg_TxCal(void);
 static int app_cfg_sys_TxCal_fun(void* param)
 {
@@ -348,26 +338,6 @@ void app_cfg_menu_bar_init_lab(void)//创建链表及对象
 	p->obj_txt = cfg_basic->app_cfg_pstr_lab[MENU_UPDATE_SYS];
 	p->funok = app_cfg_sysupdate_fun;
 
-
-//	/*********************************/
-//	cfg_basic->app_cfg_pstr_bck[MENU_COMPASS] = lv_obj_create(app_cfg_chart_lab, NULL);//创建对象的背景
-//	lv_obj_set_style(cfg_basic->app_cfg_pstr_bck[MENU_COMPASS], &cfg_basic->appCfgNsel_style);
-//
-//	cfg_basic->app_cfg_pstr_lab[MENU_COMPASS] =  lv_label_create(cfg_basic->app_cfg_pstr_bck[MENU_COMPASS], NULL);
-//	lv_label_set_text(cfg_basic->app_cfg_pstr_lab[MENU_COMPASS],config_cp_lan_sys_Compass[str_config.en_lan][APP_CONFIG_NAME]);
-//	lv_obj_set_style(cfg_basic->app_cfg_pstr_lab[MENU_COMPASS], &cfg_basic->appCfgNsel_style);
-//	lv_obj_set_pos(cfg_basic->app_cfg_pstr_lab[MENU_COMPASS], 10 , 6);
-//
-//
-//	p=(cfg_sys_list *)malloc(sizeof(cfg_sys_list));
-//	memset(p, 0, sizeof(cfg_sys_list));
-//	t->next = p;
-//	p->prev = t;
-//	t = p;
-//
-//	p->obj = cfg_basic->app_cfg_pstr_bck[MENU_COMPASS];
-//	p->obj_txt = cfg_basic->app_cfg_pstr_lab[MENU_COMPASS];
-//	p->funok = app_cfg_Compass_fun;
 
 	/*********************************/
 	cfg_basic->app_cfg_pstr_bck[MENU_REMOTE] = lv_obj_create(app_cfg_chart_lab, NULL);//创建对象的背景

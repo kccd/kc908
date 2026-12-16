@@ -1,3 +1,4 @@
+#include "../common/ui_text_fit.h"
 #include "app_tx_basic.h"
 #include "app_tx_common.h"
 
@@ -107,9 +108,7 @@ void tx_load_file_init(lv_obj_t * farther_obj)
 	lv_obj_set_pos(list_page_bck_obj,3,3);
 	lv_obj_set_style(list_page_bck_obj, &ch_pageTop_style);
 
-	list_page_cnt_obj= lv_label_create(list_page_bck_obj,NULL);
-	lv_label_set_text(list_page_cnt_obj,tx_lg_loadfile_menu_top[str_tx.en_lan][APP_TX_NM]);
-	lv_obj_align(list_page_cnt_obj,list_page_bck_obj,LV_ALIGN_IN_LEFT_MID,5,0);
+	list_page_cnt_obj = ui_record_header(list_page_bck_obj, str_tx.en_lan == ENGLISH);
 
 	int i = 0;
 	int base_y_pos_add = 31;//对象偏移位置
@@ -214,7 +213,7 @@ static void tx_loadfile_refresh_oth(uint16_t it ,char * buf_index,uint16_t real_
 			if((loadfile_loadNum > 0) && (i +1) <= loadfile_loadNum)
 			{
 //				snprintf(buf_index,20,"%s",loadfile_nameBuf[it - 5 + i]);
-				lv_label_set_text(list_cntName[i],loadfile_nameBuf[it - 5 + i]);
+				ui_file_label(list_cntName[i], loadfile_nameBuf[it - 5 + i], 455);
 				lv_obj_align(list_cntName[i],listNumBck_obj[i],LV_ALIGN_IN_LEFT_MID,75,0);
 
 				lv_label_set_text(list_cntTime[i],loadfile_nameBuf_Time[it - 5 + i]);
@@ -248,7 +247,7 @@ static void tx_loadfile_refresh_oth(uint16_t it ,char * buf_index,uint16_t real_
 			if((loadfile_loadNum > 0) && (i +1) <= loadfile_loadNum)
 			{
 //				snprintf(buf_index,20,"%s",loadfile_nameBuf[i]);
-				lv_label_set_text(list_cntName[i],loadfile_nameBuf[i]);
+				ui_file_label(list_cntName[i], loadfile_nameBuf[i], 455);
 				lv_obj_align(list_cntName[i],listNumBck_obj[i],LV_ALIGN_IN_LEFT_MID,75,0);
 
 				lv_label_set_text(list_cntTime[i],loadfile_nameBuf_Time[i]);
@@ -282,7 +281,7 @@ static void tx_loadfile_refresh_oth(uint16_t it ,char * buf_index,uint16_t real_
 			if((loadfile_loadNum > 0) && (i +1) <= loadfile_loadNum)
 			{
 //				snprintf(buf_index,20,"%s",loadfile_nameBuf[base - 5 + i]);
-				lv_label_set_text(list_cntName[i],loadfile_nameBuf[base - 5 + i]);
+				ui_file_label(list_cntName[i], loadfile_nameBuf[base - 5 + i], 455);
 				lv_obj_align(list_cntName[i],listNumBck_obj[i],LV_ALIGN_IN_LEFT_MID,75,0);
 
 				lv_label_set_text(list_cntTime[i],loadfile_nameBuf_Time[base - 5 + i]);

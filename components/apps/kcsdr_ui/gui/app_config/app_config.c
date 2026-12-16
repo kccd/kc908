@@ -604,12 +604,6 @@ static bool exit_fun_mode(void * param)
 		cfg_dcmt_exit(param);
 	}
 
-//	if(cfg_flag.syscompass_flag == true)
-//	{
-//		extern int app_cfg_compassExit(void* param);
-//		app_cfg_compassExit(param);
-//	}
-
 	if(cfg_flag.systxcal_flag == true)
 	{
 		extern int app_cfg_TxCalExit(void * param);

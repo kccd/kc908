@@ -1324,8 +1324,8 @@ char *cp_recv_FullSpan[LANGUAGE_COUNT][APP_RECEIVER_LAN_COUNT] =
 };
     char *cp_recv_peakList_descrp_str[LANGUAGE_COUNT][APP_RECEIVER_LAN_COUNT] =
 {
-	{"Please synced your chosen \nfrequency and port with \nreceiver, other \nspecifications can be set \nin receiver's user interface."},
-	{"选中后将把对应的频率和端口\n同步到接收机，其余参数请在接\n收机界面设置。"},
+	{"The selected frequency and port will be applied to the receiver. Set the other parameters in receiver mode."},
+	{"选中后将把对应的频率和端口同步到接收机，其余参数请在接收机界面设置。"},
 	{""},
 };
     char *cp_recv_findchan[LANGUAGE_COUNT][APP_RECEIVER_LAN_COUNT] =

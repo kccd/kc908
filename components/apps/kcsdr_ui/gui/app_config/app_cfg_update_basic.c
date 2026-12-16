@@ -40,6 +40,7 @@ typedef struct {
 	lv_obj_t* update_win_topBck_obj;
 	lv_obj_t* update_win_toptxt_obj;
 	lv_style_t update_winTop_style;
+	lv_style_t update_confirm_style;
 
 	lv_obj_t* update_win_cntBck_obj;
 	lv_obj_t* update_win_cnttxt_obj;
@@ -213,7 +214,7 @@ void cfg_update_system_init(void)
 
 	cfg_update->cv_pagetxt_obj = lv_label_create(cfg_update->cv_page_obj, NULL);
 	lv_label_set_long_mode(cfg_update->cv_pagetxt_obj, LV_LABEL_LONG_BREAK);             /*Automatically break long lines*/
-	lv_obj_set_width(cfg_update->cv_pagetxt_obj, lv_page_get_scrl_width(cfg_update->cv_page_obj));          /*Set the width. Lines will break here*/
+	lv_obj_set_width(cfg_update->cv_pagetxt_obj, lv_page_get_scrl_width(cfg_update->cv_page_obj) - 20);          /*Set the width. Lines will break here*/
 	if(str_config.en_lan == ENGLISH)
 		snprintf(ct_ver_buf,1000,"%s:\n#0000FF %s#,\n%s:\n#0000FF %s#,\n%s:\n#0000FF %s#,\n",
 				"Hard ver MB",update_ct_ver.ct_hard_mb_ver,
@@ -250,7 +251,7 @@ void cfg_update_system_init(void)
 	lv_obj_set_pos(cfg_update->uv_pagetxt_obj, 10 , 0);
 
 	lv_label_set_long_mode(cfg_update->uv_pagetxt_obj, LV_LABEL_LONG_BREAK);
-	lv_obj_set_width(cfg_update->uv_pagetxt_obj, lv_page_get_scrl_width(cfg_update->uv_page_obj));
+	lv_obj_set_width(cfg_update->uv_pagetxt_obj, lv_page_get_scrl_width(cfg_update->uv_page_obj) - 20);
 
 	if(cfg_update->update_status == true)
 	{
@@ -451,7 +452,9 @@ static int cfg_update_window_massage(void *param)
 	cfg_update->update_win_cnttxt_obj = lv_label_create(cfg_update->update_win_cntBck_obj, NULL);
 	lv_label_set_text(cfg_update->update_win_cnttxt_obj,
 			config_cp_lan_sys_update_up_massage_top[str_config.en_lan][APP_CONFIG_NAME]);
-	lv_obj_set_style(cfg_update->update_win_cnttxt_obj, &app_cfg_pstr_bck_style);
+	lv_style_copy(&cfg_update->update_confirm_style, &app_cfg_pstr_bck_style);
+	cfg_update->update_confirm_style.text.color = LV_COLOR_WHITE;
+	lv_obj_set_style(cfg_update->update_win_cnttxt_obj, &cfg_update->update_confirm_style);
 	lv_label_set_recolor(cfg_update->update_win_cnttxt_obj, true);
 	lv_obj_set_pos(cfg_update->update_win_cnttxt_obj,10,5);
 	cfg_update_window_massage_bat();

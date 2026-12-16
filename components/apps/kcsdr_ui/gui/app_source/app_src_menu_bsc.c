@@ -386,10 +386,10 @@ static void src_bsc_obj_setSize(void)
 
 	lv_obj_set_size(src_bsc->src_am.Am_bck, 740, 200);
 
-	lv_obj_set_size(src_bsc->src_am.Am_Freq.obj_bck, 150, 35);
+	lv_obj_set_size(src_bsc->src_am.Am_Freq.obj_bck, 156, 35);
 	lv_obj_set_size(src_bsc->src_am.Am_Freq.num_bck, 140, 35);
 
-	lv_obj_set_size(src_bsc->src_am.Am_Depth.obj_bck, 150, 35);
+	lv_obj_set_size(src_bsc->src_am.Am_Depth.obj_bck, 156, 35);
 	lv_obj_set_size(src_bsc->src_am.Am_Depth.num_bck, 140, 35);
 
 	lv_obj_set_size(src_bsc->src_am.Am_Sig_From.obj_bck, 120, 35);
@@ -402,20 +402,20 @@ static void src_bsc_obj_setSize(void)
 
 	lv_obj_set_size(src_bsc->src_fm.Fm_bck, 740, 200);
 
-	lv_obj_set_size(src_bsc->src_fm.Fm_Freq.obj_bck, 150, 35);
+	lv_obj_set_size(src_bsc->src_fm.Fm_Freq.obj_bck, 156, 35);
 	lv_obj_set_size(src_bsc->src_fm.Fm_Freq.num_bck, 140, 35);
 
-	lv_obj_set_size(src_bsc->src_fm.Fm_Deviation.obj_bck, 150, 35);
+	lv_obj_set_size(src_bsc->src_fm.Fm_Deviation.obj_bck, 156, 35);
 	lv_obj_set_size(src_bsc->src_fm.Fm_Deviation.num_bck, 140, 35);
 
 	lv_obj_set_size(src_bsc->src_fm.Fm_DevMsgBck, 400, 35);
 
 	lv_obj_set_size(src_bsc->src_pm.Pm_bck, 740, 200);
 
-	lv_obj_set_size(src_bsc->src_pm.Pm_Freq.obj_bck, 150, 35);
+	lv_obj_set_size(src_bsc->src_pm.Pm_Freq.obj_bck, 156, 35);
 	lv_obj_set_size(src_bsc->src_pm.Pm_Freq.num_bck, 140, 35);
 
-	lv_obj_set_size(src_bsc->src_pm.Pm_Deviation.obj_bck, 150, 35);
+	lv_obj_set_size(src_bsc->src_pm.Pm_Deviation.obj_bck, 156, 35);
 	lv_obj_set_size(src_bsc->src_pm.Pm_Deviation.num_bck, 140, 35);
 
 	lv_obj_set_size(src_bsc->src_pm.Pm_DevMsgBck, 400, 35);

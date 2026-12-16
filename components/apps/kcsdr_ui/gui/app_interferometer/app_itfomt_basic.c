@@ -436,7 +436,7 @@ static void creat_ablen_obj(void)
 	#define base_ablen_pos_y itfomt_basic->last_y_pos
 	itfomt_basic->last_y_pos = itfomt_basic->last_y_pos + 30;//add=30
 	itfomt_basic->itfomtablenObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建ablen背景
-	lv_obj_set_size(itfomt_basic->itfomtablenObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtablenObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtablenObjBck,base_ablen_pos_x,base_ablen_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtablenObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 
@@ -751,7 +751,7 @@ void itfomt_basic_init(void)
 	#define base_Port_pos_x 15
 	#define base_Port_pos_y 165
 	itfomt_basic->itfomtPortObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建Port背景
-	lv_obj_set_size(itfomt_basic->itfomtPortObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtPortObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtPortObjBck,base_Port_pos_x,base_Port_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtPortObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 	////
@@ -776,7 +776,7 @@ void itfomt_basic_init(void)
 	#define base_BW_pos_x 15
 	#define base_BW_pos_y 195
 	itfomt_basic->itfomtBWObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建相位补偿背景
-	lv_obj_set_size(itfomt_basic->itfomtBWObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtBWObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtBWObjBck,base_BW_pos_x,base_BW_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtBWObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 
@@ -787,25 +787,25 @@ void itfomt_basic_init(void)
 
 
 	itfomt_basic->itfomtBWObjBcknum=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建相位补偿背景
-	lv_obj_set_size(itfomt_basic->itfomtBWObjBcknum, 80, 28);
+	lv_obj_set_size(itfomt_basic->itfomtBWObjBcknum, 92, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtBWObjBcknum,base_BW_pos_x+130,base_BW_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtBWObjBcknum, &itfomt_basic->itfomtObjBckNumStyle1);
 
 	itfomt_basic->itfomtBWObjnum = lv_label_create(itfomt_basic->itfomtBWObjBcknum,NULL);//创建相位补偿
 	lv_obj_set_style(itfomt_basic->itfomtBWObjnum,&itfomt_basic->itfomtObjBckNumStyle1);
-	snprintf(itfomt_basic->basic_buf,100,"% 3.3f",itfomtSaveValue.ps_bw);
+	snprintf(itfomt_basic->basic_buf,100,"%.3f",itfomtSaveValue.ps_bw);
 	lv_label_set_text(itfomt_basic->itfomtBWObjnum,itfomt_basic->basic_buf);
 	lv_obj_align(itfomt_basic->itfomtBWObjnum,itfomt_basic->itfomtBWObjBcknum,LV_ALIGN_IN_RIGHT_MID,-2,2);
 
 	itfomt_basic->itfomtBWObjunit = lv_label_create(itfomt_init_str->app_itfomt_father_obj,NULL);//创建幅度补偿的单位
-	lv_obj_set_pos(itfomt_basic->itfomtBWObjunit,base_BW_pos_x+214,base_BW_pos_y+4);
+	lv_obj_set_pos(itfomt_basic->itfomtBWObjunit,base_BW_pos_x+226,base_BW_pos_y+4);
 	lv_obj_set_style(itfomt_basic->itfomtBWObjunit,&itfomt_basic->itfomtObjBckTopStyle);
 	lv_label_set_text(itfomt_basic->itfomtBWObjunit,"kHz");
 	/******************************************/
 	#define base_gain1_pos_x 15
 	#define base_gain1_pos_y 225
 	itfomt_basic->itfomtGain1ObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建gain背景
-	lv_obj_set_size(itfomt_basic->itfomtGain1ObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtGain1ObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtGain1ObjBck,base_gain1_pos_x,base_gain1_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtGain1ObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 
@@ -834,7 +834,7 @@ void itfomt_basic_init(void)
 	#define base_gain2_pos_x 15
 	#define base_gain2_pos_y 255
 	itfomt_basic->itfomtGain2ObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建gain背景
-	lv_obj_set_size(itfomt_basic->itfomtGain2ObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtGain2ObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtGain2ObjBck,base_gain2_pos_x,base_gain2_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtGain2ObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 
@@ -866,7 +866,7 @@ void itfomt_basic_init(void)
 	#define base_trigger_pos_y 285
 
 	itfomt_basic->itfomtTriggerObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建Trigger背景
-	lv_obj_set_size(itfomt_basic->itfomtTriggerObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtTriggerObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtTriggerObjBck,base_trigger_pos_x,base_trigger_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtTriggerObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 
@@ -898,7 +898,7 @@ void itfomt_basic_init(void)
 	#define base_AverTimes_pos_y 315
 	itfomt_basic->last_y_pos = 315;//add=30
 	itfomt_basic->itfomtAverTimesObjBck=lv_obj_create(itfomt_init_str->app_itfomt_father_obj, NULL);//创建AverTimes背景
-	lv_obj_set_size(itfomt_basic->itfomtAverTimesObjBck, 120, 28);
+	lv_obj_set_size(itfomt_basic->itfomtAverTimesObjBck, 124, 28);
 	lv_obj_set_pos(itfomt_basic->itfomtAverTimesObjBck,base_AverTimes_pos_x,base_AverTimes_pos_y);
 	lv_obj_set_style(itfomt_basic->itfomtAverTimesObjBck, &itfomt_basic->itfomtObjBckTopStyle);
 

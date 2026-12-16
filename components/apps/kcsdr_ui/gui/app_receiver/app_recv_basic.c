@@ -204,6 +204,10 @@ static void apprecv_init_style(void)
 	apprecv_bsc->menu_num_style_18.text.color = LV_COLOR_WHITE;
 	apprecv_bsc->menu_num_style_18.body.main_color = LV_COLOR_BLACK;
 	apprecv_bsc->menu_num_style_18.body.grad_color = LV_COLOR_BLACK;
+	/* Only this readout is constrained to the 20 px gap between plots. */
+	extern lv_font_t kcfont20_readout;
+	lv_style_copy(&apprecv_bsc->demod_bw_style, &apprecv_bsc->menu_num_style_18);
+	apprecv_bsc->demod_bw_style.text.font = &kcfont20_readout;
 //	apprecv_bsc->menu_num_style_18.line.color = LV_COLOR_WHITE;
 
 //	menu_num_style_18_forDemodFreq
@@ -1246,7 +1250,7 @@ static void recv_init_other_demodbw(bool if_init,uint8_t style)
 
 
 			apprecv_bsc->demodBwDisObj[i] = lv_label_create(apprecv_bsc->bsc_massage_3bck[i],NULL);
-			lv_obj_set_style(apprecv_bsc->demodBwDisObj[i] , &apprecv_bsc->menu_num_style_18);
+			lv_obj_set_style(apprecv_bsc->demodBwDisObj[i], &apprecv_bsc->demod_bw_style);
 		}
 	}
 	for(i = 0; i < 2;i++)
@@ -1361,7 +1365,7 @@ static void apprecv_init_span_dis_but(bool if_init,uint8_t chan)
 	calculate_str(apprecvSaveValue[chan].span / 2.0,6,buf_num,buf_unit,true);
 	snprintf(buf,100,"-%s%s",buf_num,buf_unit);
 	lv_label_set_text(apprecv_bsc->bsc_span_bck[0],buf);
-	lv_obj_align(apprecv_bsc->bsc_span_bck[0],apprecv_bsc->bsc_massage_bck[3],LV_ALIGN_IN_LEFT_MID,0,0);
+	lv_obj_align(apprecv_bsc->bsc_span_bck[0],apprecv_bsc->bsc_massage_bck[3],LV_ALIGN_IN_LEFT_MID,3,0);
 
 //	calculate_str(apprecvSaveValue[chan].center,6,buf_num,buf_unit,true);
 //	snprintf(buf,100,"%s%s",buf_num,buf_unit);

@@ -2553,7 +2553,7 @@ static void init_mrkx_ta_text(uint8_t mrk_x)
 	lv_ta_set_one_line(ta_mrkx[mrk_x], true);
 	lv_ta_set_style(ta_mrkx[mrk_x],LV_TA_STYLE_BG, &style_ta_mrkx[mrk_x]);                   /*set style*/
 	lv_ta_set_cursor_type(ta_mrkx[mrk_x], LV_CURSOR_UNDERLINE);
-	sprintf(str_mrk_freq,"%17ld",p_mrk_plot_array[mrk_x]->freq[(mrk_x+1)*30]);
+	snprintf(str_mrk_freq,sizeof(str_mrk_freq),"%17lld",(long long)p_mrk_plot_array[mrk_x]->freq[(mrk_x+1)*30]);
 	debug("mrk_freq=%s\n",str_mrk_freq);
 	insert_comma_symbol(str_mrk_freq,p_mrk_plot_array[mrk_x]->freq[(mrk_x+1)*30]);
 	lv_ta_set_text(ta_mrkx[mrk_x], str_mrk_freq);
@@ -4099,103 +4099,42 @@ static void dis_ta_text_adduint(int64_t i_freq,lv_obj_t * ta)
 	free(a);
 }
 
-/**
- * @brief  span parameter align to right of chart
- * @param	ta: text area
- */
- void span_param_align_right(lv_obj_t * ta)
+/* One-line LVGL text areas use an expanding label. Its measured width
+ * includes the current font, letter spacing, decimal point and unit. */
+static lv_coord_t spec_freq_size(lv_obj_t *ta)
 {
-	uint16_t ret_pos;
-	ret_pos = lv_ta_get_cursor_pos(ta);
-//	debug("cursor_pos = %d\n",ret_pos);
-	const char * p_ret_char;
-	p_ret_char = lv_ta_get_text(ta);
-//	debug("ret_ta_char = %s\n",p_ret_char);
-	uint8_t i,pos_ofs = 0;
-	for(i=0; i<ret_pos; i++)
-	{
-		if(p_ret_char[i] == '.')			//'.' w_px = 3
-			pos_ofs += 3;
-		else if(p_ret_char[i] == '1')		//'1' w_px = 5
-			pos_ofs += 5;
-		else if(p_ret_char[i] == ' ')
-			pos_ofs += 7;
-		else if(p_ret_char[i] == 'z')
-			pos_ofs += 9;
-		else if(p_ret_char[i] == 'k')
-			pos_ofs += 10;
-		else if(p_ret_char[i] == '4')
-			pos_ofs += 12;
-		else
-			pos_ofs += 11;
-	}
-	pos_ofs += ret_pos * style_ta_span.text.letter_space;	//letter space = 2
-	pos_ofs += 4;	//The actual calibration +4 pix
-	lv_obj_set_pos(ta_span,SPEC_SPAN_TA_LAST_POS_X - pos_ofs,SPEC_SPAN_TA_POS_Y);
-	lv_obj_set_size(ta_span, pos_ofs,28);
-	lv_ta_set_style(ta_span,LV_TA_STYLE_BG, &style_ta_span);
-	if(spec_cs_ss_flag == 0)
-	{
-		if(str_lan_theme.en_lan == ENGLISH)
-			lv_obj_set_pos(lab_span,SPEC_SPAN_TA_LAST_POS_X - pos_ofs - 53,SPEC_SPAN_LAB_POS_Y);
-		else
-			lv_obj_set_pos(lab_span,SPEC_SPAN_TA_LAST_POS_X - pos_ofs - 47,SPEC_SPAN_LAB_POS_Y);
-	}
-	else
-	{
-		if(str_lan_theme.en_lan == ENGLISH)
-			lv_obj_set_pos(lab_span,SPEC_SPAN_TA_LAST_POS_X - pos_ofs - 52,SPEC_SPAN_LAB_POS_Y);
-		else
-			lv_obj_set_pos(lab_span,SPEC_SPAN_TA_LAST_POS_X - pos_ofs - 47,SPEC_SPAN_LAB_POS_Y);
-	}
+	lv_coord_t pad = lv_obj_get_style(ta)->body.padding.hor;
+	lv_coord_t width = lv_obj_get_width(lv_ta_get_label(ta));
+	if (width < 1)
+		width = 1;
+	width += 2 * pad;
+	lv_obj_set_size(ta, width, 28);
+	/* Setting the text may have scrolled to the cursor at the old width. */
+	lv_obj_set_x(lv_page_get_scrl(ta), pad);
+	return width;
 }
-/**
- * @brief  center parameter align to left of chart
- * @param	ta: text area
- */
-void center_param_align_left(lv_obj_t * ta)
+
+static lv_coord_t spec_freq_label_space(lv_obj_t *label)
 {
-	uint16_t ret_pos;
-	ret_pos = lv_ta_get_cursor_pos(ta);
-	const char * p_ret_char;
-	p_ret_char = lv_ta_get_text(ta);
-	uint8_t i,pos_ofs = 0;
-	for(i=0; i<ret_pos; i++)
-	{
-		if(p_ret_char[i] == '.')			//'.' w_px = 3
-			pos_ofs += 3;
-		else if(p_ret_char[i] == '1')		//'1' w_px = 5
-			pos_ofs += 5;
-		else if(p_ret_char[i] == ' ')
-			pos_ofs += 7;
-		else if(p_ret_char[i] == 'z')
-			pos_ofs += 9;
-		else if(p_ret_char[i] == 'k')
-			pos_ofs += 10;
-		else if(p_ret_char[i] == '4')
-			pos_ofs += 12;
-		else
-			pos_ofs += 11;
-	}
-	pos_ofs += ret_pos*style_ta_center.text.letter_space;	//letter space = 2
-
-	if(spec_cs_ss_flag == 0)
-	{
-		if(str_lan_theme.en_lan == ENGLISH)
-			lv_obj_set_pos(ta_center,SPEC_CENTER_TA_POS_X, SPEC_CENTER_TA_POS_Y);
-		else
-			lv_obj_set_pos(ta_center,SPEC_CENTER_TA_POS_X - 29, SPEC_CENTER_TA_POS_Y);
-	}
-	else
-	{
-		if(str_lan_theme.en_lan == ENGLISH)
-			lv_obj_set_pos(ta_center,SPEC_CENTER_TA_POS_X - 14, SPEC_CENTER_TA_POS_Y);
-		else
-			lv_obj_set_pos(ta_center,SPEC_CENTER_TA_POS_X - 27, SPEC_CENTER_TA_POS_Y);
-	}
-	lv_obj_set_size(ta_center, pos_ofs + 4, 28);
-
+	/* LVGL draws the label background beyond its text bounds. */
+	return lv_obj_get_width(label) + lv_obj_get_style(label)->body.padding.hor + 4;
 }
+
+void span_param_align_right(lv_obj_t *ta)
+{
+	lv_ta_set_style(ta, LV_TA_STYLE_BG, &style_ta_span);
+	lv_coord_t x = SPEC_SPAN_TA_LAST_POS_X - spec_freq_size(ta);
+	lv_obj_set_pos(ta, x, SPEC_SPAN_TA_POS_Y);
+	lv_obj_set_pos(lab_span, x - spec_freq_label_space(lab_span), SPEC_SPAN_LAB_POS_Y);
+}
+
+void center_param_align_left(lv_obj_t *ta)
+{
+	spec_freq_size(ta);
+	lv_coord_t x = lv_obj_get_x(lab_center) + spec_freq_label_space(lab_center);
+	lv_obj_set_pos(ta, x, SPEC_CENTER_TA_POS_Y);
+}
+
 /**
  * @brief  initial center unit: (GHz MHz kHz Hz)
  * @param
@@ -5022,7 +4961,7 @@ void init_centerspan_ta_style(void)
 	style_ta_center.body.border.opa = LV_OPA_90;
 	style_ta_center.text.font = LV_FONT_DEFAULT;
 	style_ta_center.text.letter_space = 2;
-	style_ta_center.text.color = LV_COLOR_HEX(0xdcdcdc);
+	style_ta_center.text.color = LV_COLOR_WHITE;
 	style_ta_center.body.border.width = 1;
 	style_ta_center.body.padding.hor = 2;
 	style_ta_center.body.padding.ver = 2;
@@ -5032,7 +4971,6 @@ void init_centerspan_ta_style(void)
 	lv_style_copy(&style_ta_edit_bg_invert, &style_ta_center);
 	style_ta_center.body.main_color = LV_COLOR_BLACK;
 	style_ta_center.body.grad_color = LV_COLOR_BLACK;
-	style_ta_center.text.color = LV_COLOR_WHITE;
 //	style_ta_span.body.empty = true;
 //	style_ta_span.body.main_color = LV_COLOR_WHITE;
 //	style_ta_span.body.grad_color = LV_COLOR_WHITE;
@@ -5268,6 +5206,7 @@ void into_freq_text_edit(void)
 	strcpy(backup_text,text);
 	debug("backup_text = %s\n",backup_text);
 	lv_ta_set_text(ta_center, "");
+	center_param_align_left(ta_center);
 	ta_current = ta_center;
 	spec_edit_numcnt = 0;
 }
@@ -5286,8 +5225,6 @@ void into_span_text_step(void)
 	strcpy(backup_text,text);
 	debug("backup_text = %s\n",backup_text);
 	ta_current = ta_span;
-	lv_obj_set_pos(ta_span,SPEC_SPAN_TA_POS_X ,SPEC_SPAN_TA_POS_Y);
-	lv_obj_set_pos(lab_span,SPEC_SPAN_LAB_POS_X,SPEC_SPAN_LAB_POS_Y);
 	span_param_align_right(ta_span);
 	spec_edit_flag = 5;
 	add_hotkey_status_display(ta_span,&style_ta_span);
@@ -5304,8 +5241,7 @@ void into_span_text_edit(void)
 	debug("backup_text = %s\n",backup_text);
 	lv_ta_set_text(ta_span, "");
 	ta_current = ta_span;
-	lv_obj_set_pos(ta_span,SPEC_SPAN_TA_POS_X ,SPEC_SPAN_TA_POS_Y);
-	lv_obj_set_pos(lab_span,SPEC_SPAN_LAB_POS_X,SPEC_SPAN_LAB_POS_Y);
+	span_param_align_right(ta_span);
 	spec_edit_numcnt = 0;
 }
 /**
@@ -5317,7 +5253,7 @@ void exit_freq_text_edit(void)
 //	style_ta_center.body.empty = true;
 	style_ta_center.body.main_color = LV_COLOR_BLACK;
 	style_ta_center.body.grad_color = LV_COLOR_BLACK;
-	style_ta_center.text.color = LV_COLOR_HEX(0xdcdcdc);
+	style_ta_center.text.color = LV_COLOR_WHITE;
 	lv_ta_set_style(ta_center,LV_TA_STYLE_BG, &style_ta_center);                   /*set style*/
 	lv_ta_set_cursor_type(ta_center, LV_CURSOR_HIDDEN);
 
@@ -5334,7 +5270,7 @@ void exit_freq_text_edit(void)
 void exit_span_text_edit(void)
 {
 	style_ta_span.body.empty = true;
-	style_ta_span.text.color = LV_COLOR_HEX(0xdcdcdc);
+	style_ta_span.text.color = LV_COLOR_WHITE;
 	lv_ta_set_style(ta_span,LV_TA_STYLE_BG, &style_ta_span);                   /*set style*/
 	lv_ta_set_cursor_type(ta_span, LV_CURSOR_HIDDEN);
 
@@ -6931,6 +6867,7 @@ void spec_span_zero_func(bool is_into)
 		spec_span = 0;
 		cal_centerspan_startstop_freq(0);
 		lv_ta_set_text(ta_span,"0 kHz");
+		span_param_align_right(ta_span);
 		str_span_zero_Menu.background_color_index = 4;
 		cal_seg_N();
 	}

@@ -52,14 +52,14 @@
 #define		SPEC_COLOR_EDIT_TEXT	LV_COLOR_BLACK
 
 #define 	SPEC_MRK_AUTO_UNIT		1
-#define 	SPEC_MRK_TA_SIZE		(150)
-#define		SPEC_MRK_DELTA_POS_X	(415)
-#define		SPEC_MRK_ARROW_POS_X	(435)
-#define		SPEC_MRK_MX_POS_X		(445)
-#define		SPEC_MRK_FREQ_POS_X		(472)
-#define		SPEC_MRK_HZ_POS_X		(622)
-#define		SPEC_MRK_AMP_POS_X		(660)
-#define		SPEC_MRK_DBM_POS_X		(730)
+#define 	SPEC_MRK_TA_SIZE		(160)
+#define		SPEC_MRK_DELTA_POS_X	(382)
+#define		SPEC_MRK_ARROW_POS_X	(402)
+#define		SPEC_MRK_MX_POS_X		(412)
+#define		SPEC_MRK_FREQ_POS_X		(440)
+#define		SPEC_MRK_HZ_POS_X		(602)
+#define		SPEC_MRK_AMP_POS_X		(650)
+#define		SPEC_MRK_DBM_POS_X		(721)
 #define 	SPEC_MRK_ARROW_POS_Y_OFFSET	3
 #define 	SPEC_MRK_DELTA_POS_Y_OFFSET	3
 #define		SPEC_MRK_POS_Y_OFFSET 	1

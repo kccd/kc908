@@ -45,11 +45,12 @@ typedef struct {
 	lv_obj_t * chart_sysabt_obj1;
 	lv_obj_t * abt_topbck_obj;
 	lv_obj_t * chart_line;
-	cfg_sysabt_list *now_ptr;
 	lv_style_t txt_style;
 	lv_style_t txt_style_w;
 	lv_style_t txt_style_b;
 	lv_style_t copyright_style;
+	lv_style_t dc_value_style;
+	lv_style_t duration_style;
 	lv_task_t *abt_task;
 	char buf_abt[100];
 	lv_style_t chart_default_style;
@@ -83,7 +84,7 @@ void cdg_sys_abt_get_time_diff(void)
 	long int tim_dif_hour_rema = tim_dif_day_rema%3600;
     int tim_dif_min = tim_dif_hour_rema/60;//min
 	int tim_dif_min_rema = tim_dif_hour_rema%60;//sec
-	snprintf(cfg_sysabt->buf_abt,100,"%3dDay-%02d:%02d:%02d",tim_dif_day,\
+	snprintf(cfg_sysabt->buf_abt,100,"%dDay-%02d:%02d:%02d",tim_dif_day,\
 			tim_dif_hour,tim_dif_min,tim_dif_min_rema);
 
 }
@@ -115,16 +116,20 @@ void cfg_sys_abt_get_used_time(void)
 	long int tim_dif_hour_rema = tim_dif_day_rema%3600;
     int tim_dif_min = tim_dif_hour_rema/60;//min
 	int tim_dif_min_rema = tim_dif_hour_rema%60;//sec
-	snprintf(cfg_sysabt->buf_abt,100,"%3dDay-%02d:%02d:%02d",tim_dif_day,\
+	snprintf(cfg_sysabt->buf_abt,100,"%dDay-%02d:%02d:%02d",tim_dif_day,\
 			tim_dif_hour,tim_dif_min,tim_dif_min_rema);
 }
 extern lv_font_t kcfont30_genp;
 void cfg_sys_abt_init(void)
 {
-	if(cfg_sysabt == NULL)
+	if (cfg_sysabt != NULL)
+		return;
+
+	cfg_sysabt = calloc(1, sizeof(*cfg_sysabt));
+	if (cfg_sysabt == NULL)
 	{
-		cfg_sysabt = (cfg_sysabt_struct *)malloc(sizeof(cfg_sysabt_struct));
-		memset(cfg_sysabt, 0, sizeof(cfg_sysabt_struct));
+		cfg_flag.sysabt_flag = false;
+		return;
 	}
 
 	cdg_sys_abt_get_time_diff();
@@ -147,6 +152,8 @@ void cfg_sys_abt_init(void)
 //	cfg_sysabt->txt_style.text.color = LV_COLOR_MAKE(0x43, 0x6E, 0xEE);
 	cfg_sysabt->txt_style.text.color = LV_COLOR_MAKE(0xFF, 0xFF, 0x00);
 	cfg_sysabt->txt_style.text.font = &kcfont30_genp;
+	lv_style_copy(&cfg_sysabt->duration_style, &cfg_sysabt->txt_style);
+	cfg_sysabt->duration_style.text.font = LV_FONT_DEFAULT;
 
 	lv_style_copy(&cfg_sysabt->txt_style_w, &lv_style_plain);
 	cfg_sysabt->txt_style_w.text.color = LV_COLOR_MAKE(0xFF, 0x00, 0x00);
@@ -154,12 +161,11 @@ void cfg_sys_abt_init(void)
 
 	lv_style_copy(&cfg_sysabt->txt_style_b, &lv_style_plain);
 
-	cfg_sysabt->txt_style_b.text.color=LV_COLOR_MAKE(0xEF, 0xEF, 0xEF);
+	cfg_sysabt->txt_style_b.text.color=LV_COLOR_WHITE;
 	cfg_sysabt->txt_style_b.text.font = &kcfont30_genp;
 
-	extern lv_font_t kcfont30_genp5;
 	lv_style_copy(&cfg_sysabt->copyright_style, &cfg_sysabt->txt_style_b);
-	cfg_sysabt->copyright_style.text.font = &kcfont30_genp5;
+	cfg_sysabt->copyright_style.text.font = LV_FONT_DEFAULT;
 
 
 
@@ -406,27 +412,17 @@ static void cfg_abt_init_button(void)
 	cfg_abt_menu_bat_refrash();
 	cfg_abt_dgt_bat_refrash(&configdigitalbutton);
 }
-#define CFG_MENU_ABT_NUM 22
-
-static void app_cfg_menu_delect_list(void)
-{
-	cfg_sysabt_list *temp;
-	for (int i=0;i < CFG_MENU_ABT_NUM;i ++)
-	{
-		temp = cfg_sysabt->now_ptr;
-		cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-		free(temp);
-	}
-}
-
 int cfg_abt_menu_exit(void*param)
 {
 	cfg_flag.sysabt_flag = false;
-	lv_task_del(cfg_sysabt->abt_task);
+	if (cfg_sysabt == NULL)
+		return 0;
+
+	if (cfg_sysabt->abt_task != NULL)
+		lv_task_del(cfg_sysabt->abt_task);
 	congifMainMenuVFO();
 	cfg_DigitalbuttonInit(&configdigitalbutton);
 	cfg_sys_abt_delect();
-	app_cfg_menu_delect_list();
 	free(cfg_sysabt);
 	cfg_sysabt = NULL;
 	return 0;
@@ -434,19 +430,11 @@ int cfg_abt_menu_exit(void*param)
 
 static void cfg_abt_background_creat(void)
 {
-	 /*********************************************************************************/
-	cfg_sysabt_list *p,*t;
-	cfg_sysabt_list *head;
-	head=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));//
-	memset(head, 0, sizeof(cfg_sysabt_list));
-	p = head;
-	/*********************************************************************************/
 	/*********************************************************************************/
 	/*Create a lab TXT_BTY_VLG background*/
 	cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -462,16 +450,10 @@ static void cfg_abt_background_creat(void)
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	head->next = p;
-	p->prev = head;
-	t = p;
 	/*Create a lab TXT_CHG_VLG background*/
 	cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -488,16 +470,10 @@ static void cfg_abt_background_creat(void)
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_USB_VLG background*/
 	cfg_sysabt->sysabt_allobj[TXT_USB_VLG][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_USB_VLG][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_USB_VLG][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_USB_VLG][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_USB_VLG][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_USB_VLG][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_USB_VLG][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -514,16 +490,10 @@ static void cfg_abt_background_creat(void)
 	/*********************************************************************************/
 
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_TPE_MB background*/
 	cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_TPE_MB][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -538,17 +508,10 @@ static void cfg_abt_background_creat(void)
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_TPE_MB background*/
 	cfg_sysabt->sysabt_allobj[TXT_TPE_RB][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TPE_RB][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_RB][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_TPE_RB][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_TPE_RB][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_TPE_RB][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_RB][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -566,16 +529,10 @@ static void cfg_abt_background_creat(void)
 
 #ifdef USE_CPU_TEMP
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_TPE_MB background*/
 	cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -590,17 +547,10 @@ static void cfg_abt_background_creat(void)
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_TPE_MB background*/
 	cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -616,16 +566,10 @@ static void cfg_abt_background_creat(void)
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
 #endif
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_BOOT_TIMES background*/
 	cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -640,16 +584,10 @@ static void cfg_abt_background_creat(void)
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_UP_TIME background*/
 	cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -658,23 +596,17 @@ static void cfg_abt_background_creat(void)
 
 	/*Create a lab TXT_UP_TIME menu*/
 	cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_MENU] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND], NULL);
-	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_MENU], &cfg_sysabt->txt_style);
+	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_MENU], &cfg_sysabt->duration_style);
 //	char * up_time = itf_get_up_time();
 	cdg_sys_abt_get_time_diff();
 //	sprintf(cfg_sysabt->buf_abt,"%s",up_time);
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_USED_TIME background*/
 	cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -683,23 +615,17 @@ static void cfg_abt_background_creat(void)
 
 	/*Create a lab TXT_USED_TIME menu*/
 	cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_MENU] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND], NULL);
-	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_MENU], &cfg_sysabt->txt_style);
+	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_MENU], &cfg_sysabt->duration_style);
 //	char * used_time = itf_get_used_time();
 	cfg_sys_abt_get_used_time();
 //	sprintf(cfg_sysabt->buf_abt,"%s",used_time);
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_PRESSURE background*/
 	cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_PRESSURE][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -714,16 +640,10 @@ static void cfg_abt_background_creat(void)
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_ALTITUDE background*/
 	cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -738,17 +658,10 @@ static void cfg_abt_background_creat(void)
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][TXT_MENU],cfg_sysabt->buf_abt);
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
 	/*********************************************************************************/
-	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_HAD_VER background*/
 	cfg_sysabt->sysabt_allobj[TXT_HAD_VER][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj1, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_HAD_VER][BACKGROUND],800,29);//800,29)
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_HAD_VER][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_HAD_VER][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_HAD_VER][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_HAD_VER][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_HAD_VER][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -764,16 +677,10 @@ static void cfg_abt_background_creat(void)
 	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_HAD_VER][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_HAD_VER][TXT_TOPIC],LV_ALIGN_OUT_RIGHT_MID,0,0);
 
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_DC_INPUT background*/
 	cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -782,22 +689,18 @@ static void cfg_abt_background_creat(void)
 
 	/*Create a lab TXT_DC_INPUT menu*/
 	cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_MENU] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND], NULL);
-	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_MENU], &cfg_sysabt->txt_style_b);
+	lv_style_copy(&cfg_sysabt->dc_value_style, &cfg_sysabt->txt_style_b);
+	cfg_sysabt->dc_value_style.text.letter_space = 0;
+	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_MENU], &cfg_sysabt->dc_value_style);
 //	char * freq_range = itf_get_freq_range();
 	snprintf(cfg_sysabt->buf_abt,100,"%s",config_cp_lan_sys_MAXI[str_config.en_lan][APP_CONFIG_NAME]);
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_MENU],cfg_sysabt->buf_abt);
-	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
+	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-9,0);
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_RX_FREQ_RANGE background*/
 	cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND],400,33);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -810,22 +713,16 @@ static void cfg_abt_background_creat(void)
 
 	snprintf(cfg_sysabt->buf_abt,100,"%.0f-%.0fMHz",KC908FreqRange.RX_PORT1_MINFREQ,KC908FreqRange.RX_PORT1_MAXFREQ);
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][TXT_MENU],cfg_sysabt->buf_abt);
-	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
+	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,0);
 	if(get_ct_ver_rf_status() == RB_V_4G || get_ct_ver_rf_status() == RB_V_43G)
 	{
-		lv_obj_set_hidden(p->obj_background,true);
+		lv_obj_set_hidden(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND],true);
 	}
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_TX_FREQ_RANGE background*/
 	cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj1, NULL);
-	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND],400,28);
+	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND],400,30);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -846,19 +743,13 @@ static void cfg_abt_background_creat(void)
 	}
 	snprintf(cfg_sysabt->buf_abt,100,"%.0f-%.0fMHz",KC908FreqRange.TX_PORT1_MINFREQ,p1txMax);
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][TXT_MENU],cfg_sysabt->buf_abt);
-	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
+	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,0);
 //	lv_obj_set_hidden(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND], true);
 	/*********************************************************************************/
-		p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-		memset(p, 0, sizeof(cfg_sysabt_list));
-		t->next = p;
-		p->prev = t;
-		t = p;
 		/*Create a lab TXT_RX_FREQ_RANGE background*/
 		cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 		lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND],400,33);
 		lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND], &cfg_sysabt->chart_default_style);
-		p->obj_background = cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND];
 
 		cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 		lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -877,20 +768,14 @@ static void cfg_abt_background_creat(void)
 		}
 		snprintf(cfg_sysabt->buf_abt,100,"%.0f-%.0fMHz",KC908FreqRange.RX_PORT2_MINFREQ,p2rxMax);
 		lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][TXT_MENU],cfg_sysabt->buf_abt);
-		lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
+		lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,0);
 
 
 		/*********************************************************************************/
-		p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-		memset(p, 0, sizeof(cfg_sysabt_list));
-		t->next = p;
-		p->prev = t;
-		t = p;
 		/*Create a lab TXT_TX_FREQ_RANGE background*/
 		cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj1, NULL);
-		lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND],400,28);
+		lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND],400,30);
 		lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND], &cfg_sysabt->chart_default_style);
-		p->obj_background = cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND];
 
 		cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 		lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -902,51 +787,39 @@ static void cfg_abt_background_creat(void)
 		lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][TXT_MENU], &cfg_sysabt->txt_style_b);
 		snprintf(cfg_sysabt->buf_abt,100,"%.0f-%.0fMHz",KC908FreqRange.TX_PORT2_MINFREQ,KC908FreqRange.TX_PORT2_MAXFREQ);
 		lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][TXT_MENU],cfg_sysabt->buf_abt);
-		lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
+		lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,0);
 //		lv_obj_set_hidden(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND], true);
 		if(get_ct_ver_rf_status() == RB_V_4G  || get_ct_ver_rf_status() == RB_V_43G)
 		{
-			lv_obj_set_hidden(p->obj_background,true);
+			lv_obj_set_hidden(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND],true);
 		}
 //	/*********************************************************************************/
 
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_SERIAL background*/
 	cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj1, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND],400,30);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND];
 
 	/*Create a lab TXT_SERIAL menu*/
-	cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND], NULL);
-	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU], &cfg_sysabt->txt_style_b);
+	cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND], NULL);
+	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_TOPIC], &cfg_sysabt->txt_style_b);
 	char * serial = itf_get_serial();
 	snprintf(cfg_sysabt->buf_abt,100,"%s",config_cp_lan_serial[str_config.en_lan][APP_CONFIG_NAME]);
-	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU],cfg_sysabt->buf_abt);
-	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND],LV_ALIGN_IN_LEFT_MID,9,0);
+	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_TOPIC],cfg_sysabt->buf_abt);
+	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_TOPIC],cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND],LV_ALIGN_IN_LEFT_MID,9,0);
 
 	/*Create a lab  menu*/
 	cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND], NULL);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU], &cfg_sysabt->txt_style_b);
-	snprintf(cfg_sysabt->buf_abt,100,"%s",serial);
+	snprintf(cfg_sysabt->buf_abt,100,"%s",serial ? serial : "--");
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU],cfg_sysabt->buf_abt);
-	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,2);
+	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_SERIAL][TXT_MENU],cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-20,0);
 	/*********************************************************************************/
 
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_SOFTWARE_VER background*/
 	cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][BACKGROUND],400,33);//400,33
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][BACKGROUND];
 
 	cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][TXT_TOPIC], &cfg_sysabt->txt_style_b);
@@ -979,98 +852,55 @@ static void cfg_abt_background_creat(void)
 
 #endif
 	/*********************************************************************************/
-	p=(cfg_sysabt_list *)malloc(sizeof(cfg_sysabt_list));
-	memset(p, 0, sizeof(cfg_sysabt_list));
-	t->next = p;
-	p->prev = t;
-	t = p;
 	/*Create a lab TXT_SERIAL background*/
 	cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND] = lv_obj_create(cfg_sysabt->chart_sysabt_obj1, NULL);
 	lv_obj_set_size(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND],800,29);
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND], &cfg_sysabt->chart_default_style);
-	p->obj_background = cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND];
 
 	static lv_obj_t * copyright_icon_obj;
 	copyright_icon_obj= lv_label_create(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND], NULL);
 	lv_obj_set_style(copyright_icon_obj, &cfg_sysabt->copyright_style);
 	lv_label_set_text(copyright_icon_obj, "©");
-	lv_obj_set_pos(copyright_icon_obj,9,-9);
+	lv_obj_align(copyright_icon_obj, NULL, LV_ALIGN_IN_LEFT_MID, 9, 0);
 //	lv_obj_align(copyright_icon_obj,cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND],LV_ALIGN_IN_LEFT_MID,9,-20);
 
 	cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][TXT_TOPIC] =  lv_label_create(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND], NULL);   /*Create a Label on the current screen*/
 	lv_obj_set_style(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][TXT_TOPIC], &cfg_sysabt->txt_style_b);
 	lv_label_set_text(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][TXT_TOPIC], config_cp_lan_copyright[str_config.en_lan][APP_CONFIG_NAME]);
-	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][TXT_TOPIC],copyright_icon_obj,LV_ALIGN_OUT_RIGHT_MID,0,-2);//TXT_COPYRIGHT
-	/********last*****/
-	head->prev = t;
-	t->next = head;
-	/*************/
-	cfg_sysabt->now_ptr = head;
+	lv_obj_align(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][TXT_TOPIC],copyright_icon_obj,LV_ALIGN_OUT_RIGHT_MID,0,0);//TXT_COPYRIGHT
 }
+
 static void cfg_abt_background_pos(void)
 {
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,0);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,0);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,34);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,34);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,68);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,68);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,102);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,102);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,136);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,136);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,170);//1,170
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,170);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,0,62);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,204);//DC input
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-
-
-#ifdef USE_CPU_TEMP
-
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,238);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,0,2);  //发射 端口1 频率范围
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-#endif
+	/* Position each row by its ID. The two charts own all row objects. */
 	uint8_t ver = get_ct_ver_rf_status();
-	if(ver != RB_V_4G && ver != RB_V_43G)
-	{
-		lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,402,238);  //发射 端口1 频率范围
-	}
-	else
-	{
-		lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,0,238);  //发射 端口1 频率范围
-	}
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
+	int rx2_x = (ver == RB_V_4G || ver == RB_V_43G) ? 0 : 402;
 
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,400,2);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_BTY_VLG][BACKGROUND], 1, 0);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_CHG_VLG][BACKGROUND], 402, 0);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_USB_VLG][BACKGROUND], 1, 34);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_TPE_MB][BACKGROUND], 402, 34);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_TPE_RB][BACKGROUND], 1, 68);
+#ifdef USE_CPU_TEMP
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_TPE_CPU][BACKGROUND], 402, 68);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_TPE_ADC][BACKGROUND], 1, 102);
+#endif
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_BOOT_TIMES][BACKGROUND], 402, 102);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_UP_TIME][BACKGROUND], 1, 136);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_USED_TIME][BACKGROUND], 402, 136);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_PRESSURE][BACKGROUND], 1, 170);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_ALTITUDE][BACKGROUND], 402, 170);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_SOFTWARE_VER][BACKGROUND], 1, 204);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_DC_INPUT][BACKGROUND], 402, 204);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE][BACKGROUND], 1, 238);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_RX_FREQ_RANGE1][BACKGROUND], rx2_x, 238);
 
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,400,31);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,0,31);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,1,204);//1,204
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
-
-	lv_obj_set_pos(cfg_sysabt->now_ptr->obj_background,0,92);
-	cfg_sysabt->now_ptr = cfg_sysabt->now_ptr->next;
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE][BACKGROUND], 0, 1);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_TX_FREQ_RANGE1][BACKGROUND], 400, 1);
+	/* The original serial number is below TX P1. Leave the unused right cell empty. */
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_SERIAL][BACKGROUND], 0, 31);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_HAD_VER][BACKGROUND], 0, 62);
+	lv_obj_set_pos(cfg_sysabt->sysabt_allobj[TXT_COPYRIGHT][BACKGROUND], 0, 92);
 }
 
 ///////////////////////////////////////

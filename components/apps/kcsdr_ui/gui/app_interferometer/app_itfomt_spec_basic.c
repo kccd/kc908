@@ -51,7 +51,7 @@ static void itf_refresh_main_param(void)
 /*
  * 创建风格
  */
-extern lv_font_t lv_font_dejavu_40;
+extern lv_font_t kcfont40_genp;
 static void itfomt_init_style_spec(void)
 {
 	/*表格的风格*/
@@ -117,7 +117,7 @@ static void itfomt_init_style_spec(void)
 
 	/*菜单的内容的风格*/
 	lv_style_copy(&itfomt_spec_bsc->chartStatus_style,&itfomt_spec_bsc->menu_bck_style);
-	itfomt_spec_bsc->chartStatus_style.text.font = &lv_font_dejavu_40;
+	itfomt_spec_bsc->chartStatus_style.text.font = &kcfont40_genp;
 	itfomt_spec_bsc->chartStatus_style.text.color = LV_COLOR_WHITE;
 	itfomt_spec_bsc->chartStatus_style.text.opa = LV_OPA_30;
 //	itfomt_spec_bsc->chartStatus_style.body.main_color = LV_COLOR_WHITE;
@@ -716,13 +716,13 @@ static void itfomt_crt_status_top(void)
 	lv_obj_align(itfomt_spec_bsc->st_top_obj[0].obj_unit,itfomt_spec_bsc->st_top_obj[0].num_txt,LV_ALIGN_OUT_RIGHT_MID,4,0);
 
 	/*******************分辨率带宽***********************/
-	#define base_rbw_pos_x 260
+	#define base_rbw_pos_x 248
 	#define base_rbw_pos_y 3
 
 	itfomt_spec_bsc->st_top_obj[1].obj_txt = lv_label_create(itfomt_init_str->app_itfomt_father_obj,NULL);
 	lv_obj_set_pos(itfomt_spec_bsc->st_top_obj[1].obj_txt,base_rbw_pos_x,base_rbw_pos_y);
 	lv_obj_set_style(itfomt_spec_bsc->st_top_obj[1].obj_txt,&itfomt_spec_bsc->menu_bck_style);
-	lv_label_set_text(itfomt_spec_bsc->st_top_obj[1].obj_txt,itfomt_lang_RBW[str_interferometer.en_lan][APP_INTERFEROMETER_NAME]);
+	lv_label_set_text(itfomt_spec_bsc->st_top_obj[1].obj_txt,"RBW");
 	lv_label_set_body_draw(itfomt_spec_bsc->st_top_obj[1].obj_txt,true);
 	//
 	calculate_str(itfomtSaveValue.rbw_spec/1000.0,6,buf_num,buf_unit,false);
@@ -738,7 +738,7 @@ static void itfomt_crt_status_top(void)
 	lv_obj_align(itfomt_spec_bsc->st_top_obj[1].obj_unit,itfomt_spec_bsc->st_top_obj[1].num_txt,LV_ALIGN_OUT_RIGHT_MID,4,0);
 
 	/*******************Trigger 触发电平***********************/
-	#define base_trig_pos_x 450
+	#define base_trig_pos_x 448
 	#define base_trig_pos_y 3
 
 	itfomt_spec_bsc->st_top_obj[2].obj_txt = lv_label_create(itfomt_init_str->app_itfomt_father_obj,NULL);

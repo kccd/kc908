@@ -398,7 +398,6 @@ typedef PACKED_STRUCT {
 #define FAIL_MEMORY             38
 
 #define FILTER_GRAVITY          48
-#define FILTER_COMPASS          49
 #define FILTER_BARO_ALT         50
 #define FILTER_GNSS             51
 #define FILTER_ZUPT             52

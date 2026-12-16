@@ -862,45 +862,6 @@ uint8_t itf_GetCalStatus(void)
   */
 
 /**
-  * @brief: 获取磁罗盘的角度。
-  * @par: 返回值：0-360度
-  * @note:
-  */
-uint16_t itf_getCompressAngle(void)
-{
-	static int i = 0;
-	if(i < 360)
-	{
-		i++;
-	}
-	else
-	{
-		i = 0;
-	}
-	return i;
-}
-
-/**
-  * @brief: 获取侧倾角就的角度。
-  * @par: 返回值：-90～90度
-  * @note:
-  */
-float itf_getRollAngle(void)
-{
-	static float i = 0;
-	if(i < 90)
-	{
-		i++;
-	}
-	else
-	{
-		i = -90;
-	}
-	return i;
-}
-
-
-/**
   * @brief: 设置耳机的插入后是否自动静音
   * @par: 0 ->关闭自动静音，1->打开自动静音。（注：打开自动静音后，拔掉耳机后应该自动打开扬声器）
   * @note:
@@ -911,36 +872,6 @@ void itf_headphone_mute_set(uint8_t headphone_set)
 #if __SIZEOF_POINTER__ == 4   
   engine_lib.speaker_mute(headphone_set);
 #endif  
-}
-
-/**
-  * @brief: 获取倾仰角就的角度。
-  * @par: 返回值：-180～180度
-  * @note:
-  */
-float itf_getTiltAngle(void)
-{
-	static float i = 0;
-	if(i < 180)
-	{
-		i++;
-	}
-	else
-	{
-		i = -180;
-	}
-	return i;
-}
-
-/**
-  * @brief: 获取磁罗盘是否需要校准的状态。
-  * @par: true  是需要校准， false 不需要校准
-  * @note:
-  */
-bool itf_GetCompassCalFlag(void)
-{
-	bool isNeedCal = false;
-	return isNeedCal;
 }
 
 /*

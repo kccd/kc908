@@ -71,7 +71,7 @@ make VERSION=1.2.3-rc1
 
 ## 字体
 
-公开版使用 Noto Sans CJK SC Regular 2.004 重新生成的 KC908 位图字形，已包含 23 个字形页。正常编译无需另装字体。重新生成时需 Python、Pillow 和 fontTools，字体文件可从 [Noto CJK 上游](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf) 取得。
+公开版使用 Noto Sans CJK SC Regular 2.004 重新生成的 KC908 位图字形，已包含 24 个字形页，其中接收机中栏使用独立的 20 像素字形页。正常编译无需另装字体。重新生成时需 Python、Pillow 9.1 或更高版本和 fontTools，字体文件可从 [Noto CJK 上游](https://github.com/notofonts/noto-cjk/blob/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf) 取得。
 
 ```sh
 python3 user-test/fonts/generate.py /path/to/NotoSansCJKsc-Regular.otf

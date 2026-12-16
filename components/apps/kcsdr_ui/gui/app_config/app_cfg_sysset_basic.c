@@ -18,7 +18,6 @@ extern void app_receiver_top_menu_lan_update(void);
 extern void app_transceiver_top_menu_lan_update(void);
 extern void app_src_top_menu_lan_update(void);
 extern void app_itfomt_top_menu_lan_update(void);
-extern void app_cps_top_menu_lan_update(void);
 extern void app_tx_top_menu_lan_update(void);
 static int cfg_userName(void * param);
 static  int cfgSys_lock_enter(void *param);
@@ -418,7 +417,7 @@ static void cfg_sys_set_time_create(void)
 	lv_obj_set_style(cfg_sysset->sysSet_obj_time[YEAR], &cfg_sysset->chart_bar1_style);
 	snprintf(cfg_ini,100,"%04d",cfg_sysset->str_now_time.tim_year);
 	lv_label_set_text(cfg_sysset->sysSet_obj_time[YEAR],cfg_ini);
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[YEAR], time_base_pos-5 , time_base_y);
+	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[YEAR], time_base_pos-26 , time_base_y);
 	lv_label_set_body_draw(cfg_sysset->sysSet_obj_time[YEAR],false);
 	/*********************************************************************************/
 	/*********************************************************************************/
@@ -438,7 +437,7 @@ static void cfg_sys_set_time_create(void)
 	lv_obj_set_style(cfg_sysset->sysSet_obj_time[MON], &cfg_sysset->chart_bar1_style);
 	snprintf(cfg_ini,100,"%02d",cfg_sysset->str_now_time.tim_mon);
 	lv_label_set_text(cfg_sysset->sysSet_obj_time[MON],cfg_ini);
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[MON], time_base_pos+71 , time_base_y);
+	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[MON], time_base_pos+60 , time_base_y);
 	lv_label_set_body_draw(cfg_sysset->sysSet_obj_time[MON],false);
 	/***************************************/
 	ti_p=(cfg_sysset_list_time *)malloc(sizeof(cfg_sysset_list_time));
@@ -455,7 +454,7 @@ static void cfg_sys_set_time_create(void)
 	lv_obj_set_style(cfg_sysset->sysSet_obj_time[DAY], &cfg_sysset->chart_bar1_style);
 	snprintf(cfg_ini,100,"%02d",cfg_sysset->str_now_time.tim_mday);
 	lv_label_set_text(cfg_sysset->sysSet_obj_time[DAY],cfg_ini);
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[DAY], time_base_pos+115 , time_base_y);
+	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[DAY], time_base_pos+111 , time_base_y);
 	lv_label_set_body_draw(cfg_sysset->sysSet_obj_time[DAY],false);
 	/***************************************/
 	ti_p=(cfg_sysset_list_time *)malloc(sizeof(cfg_sysset_list_time));
@@ -472,7 +471,7 @@ static void cfg_sys_set_time_create(void)
 	lv_obj_set_style(cfg_sysset->sysSet_obj_time[HOUR], &cfg_sysset->chart_bar1_style);
 	snprintf(cfg_ini,100,"%02d",cfg_sysset->str_now_time.tim_hour);
 	lv_label_set_text(cfg_sysset->sysSet_obj_time[HOUR],cfg_ini);
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[HOUR], time_base_pos+157 , time_base_y);
+	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[HOUR], time_base_pos+155 , time_base_y);
 	lv_label_set_body_draw(cfg_sysset->sysSet_obj_time[HOUR],false);
 	/***************************************/
 	ti_p=(cfg_sysset_list_time *)malloc(sizeof(cfg_sysset_list_time));
@@ -489,7 +488,7 @@ static void cfg_sys_set_time_create(void)
 	lv_obj_set_style(cfg_sysset->sysSet_obj_time[MIN], &cfg_sysset->chart_bar1_style);
 	snprintf(cfg_ini,100,"%02d",cfg_sysset->str_now_time.tim_min);
 	lv_label_set_text(cfg_sysset->sysSet_obj_time[MIN],cfg_ini);
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[MIN], time_base_pos+200 , time_base_y);
+	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[MIN], time_base_pos+199 , time_base_y);
 	lv_label_set_body_draw(cfg_sysset->sysSet_obj_time[MIN],false);
 	/***************************************/
 	ti_p=(cfg_sysset_list_time *)malloc(sizeof(cfg_sysset_list_time));
@@ -506,7 +505,7 @@ static void cfg_sys_set_time_create(void)
 	lv_obj_set_style(cfg_sysset->sysSet_obj_time[SEC], &cfg_sysset->chart_bar1_style);
 	snprintf(cfg_ini,100,"%02d",cfg_sysset->str_now_time.tim_sec);
 	lv_label_set_text(cfg_sysset->sysSet_obj_time[SEC],cfg_ini);
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[SEC], time_base_pos+242 , time_base_y);
+	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[SEC], time_base_pos+243 , time_base_y);
 	lv_label_set_body_draw(cfg_sysset->sysSet_obj_time[SEC],false);
 	/***************************************/
 	ti_p=(cfg_sysset_list_time *)malloc(sizeof(cfg_sysset_list_time));
@@ -524,10 +523,18 @@ static void cfg_sys_set_time_create(void)
 	/*************/
 	cfg_sysset->listTimeNow_ptr = ti_head;
 	/*Create a lab  time  punc menu*/
-	cfg_sysset->sysSet_obj_time[PUNC] =  lv_label_create(cfg_sysset->sysSet_obj[TIME][BACKGROUND], NULL);
-	lv_obj_set_style(cfg_sysset->sysSet_obj_time[PUNC], &cfg_sysset->chart_bar1_style);
-	lv_label_set_text(cfg_sysset->sysSet_obj_time[PUNC],"     -   -       :    :");
-	lv_obj_set_pos(cfg_sysset->sysSet_obj_time[PUNC], time_base_pos+3 , time_base_y);
+	/* Each separator has its own slot. Spaces in a proportional font do not
+	 * correspond to the independently editable date/time fields. */
+	static const int separator_x[] = {45, 96, 191, 235};
+	for (int i = 0; i < 4; ++i)
+	{
+		lv_obj_t *sep = lv_label_create(cfg_sysset->sysSet_obj[TIME][BACKGROUND], NULL);
+		if (i == 0)
+			cfg_sysset->sysSet_obj_time[PUNC] = sep;
+		lv_obj_set_style(sep, &cfg_sysset->chart_bar1_style);
+		lv_label_set_text(sep, i < 2 ? "-" : ":");
+		lv_obj_set_pos(sep, time_base_pos + separator_x[i], time_base_y);
+	}
 }
 ///////////////////////////
 extern lv_font_t kcfont30_genp;
@@ -688,7 +695,7 @@ void cfg_sys_set_init(void)
 	/*Create a lab  username menu*/
 	cfg_sysset->sysSet_obj[USER_NAME][TXT_MENU] =  lv_label_create(cfg_sysset->sysSet_obj[USER_NAME][BACKGROUND], NULL);
 	lv_obj_set_style(cfg_sysset->sysSet_obj[USER_NAME][TXT_MENU], &cfg_sysset->chart_bar1_style);
-	lv_label_set_recolor(cfg_sysset->sysSet_obj[USER_NAME][TXT_MENU], true);
+	lv_label_set_recolor(cfg_sysset->sysSet_obj[USER_NAME][TXT_MENU], false);
 	snprintf(cfg_ini,100,"%s",cfg_set_value.USER_NAME_buf);
 	lv_label_set_text(cfg_sysset->sysSet_obj[USER_NAME][TXT_MENU],cfg_ini);
 	lv_obj_align(cfg_sysset->sysSet_obj[USER_NAME][TXT_MENU],cfg_sysset->sysSet_obj[USER_NAME][BACKGROUND],LV_ALIGN_IN_RIGHT_MID,-8,0);
@@ -1452,7 +1459,6 @@ static void cfg_setLan_refresh(void)
 	app_transceiver_top_menu_lan_update();
 	app_src_top_menu_lan_update();
 	app_itfomt_top_menu_lan_update();
-	app_cps_top_menu_lan_update();
 	app_tx_top_menu_lan_update();
 	cfg_userRefClockCal_display_language_refresh();
 	lv_obj_align(cfg_sysset->sysSet_obj[LANGUAGE][TXT_MENU],

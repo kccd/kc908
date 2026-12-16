@@ -23,7 +23,7 @@ static void recvAntGainInitDis(void)
 	apprecv_bsc->newMsgWinObj = lv_obj_create(recv_init_str->app_recv_father_obj,NULL);
 	lv_obj_set_style(apprecv_bsc->newMsgWinObj,&apprecv_bsc->CTDT_bck_style);
 	lv_obj_set_size(apprecv_bsc->newMsgWinObj ,200, 40);
-	lv_obj_set_pos(apprecv_bsc->newMsgWinObj,80,70);
+	lv_obj_set_pos(apprecv_bsc->newMsgWinObj,80,78);
 	appRecv_win_mode_now_dis = 9;
 
 	apprecv_bsc->AntGain_numtop_obj = lv_label_create(apprecv_bsc->newMsgWinObj,NULL);

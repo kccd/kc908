@@ -10,7 +10,6 @@
 #include "../app_spec/app_spec.h"
 #include "../app_transceiver/app_transceiver.h"
 #include "../app_vna/app_vna.h"
-#include "../app_compass/app_compass.h"
 #include "../app_transmitter/app_transmitter.h"
 #include "fifo.h"
 
@@ -402,7 +401,6 @@ static void common_uiInit(void)
 	strfunc_app_source.init();
 //	strfunc_app_vna.init();         //未分配按钮
 	strfunc_app_interferometer.init();  //未分配按钮
-	strfunc_app_cps.init();
 	strfunc_app_tx.init();  //未分配按钮
 
 
@@ -433,7 +431,6 @@ bool common_init(void)
     app_source_strInit();
 //    app_vna_strInit();
     app_interferometer_strInit();
-    app_cps_strInit();
     app_tx_strInit();
 
     /// initialize user input scan
@@ -458,10 +455,6 @@ bool common_init(void)
 		{
 			into_current_work_mode(SOURCE);break;
 		}
-		case COMPASS:
-		{
-			into_current_work_mode(COMPASS);break;
-		}
 		case INTERFEROMETER:
 		{
 			into_current_work_mode(INTERFEROMETER);break;
@@ -471,7 +464,6 @@ bool common_init(void)
 			into_current_work_mode(SPECTRUM);break;
 		}
     }
-//    into_current_work_mode(COMPASS);
 	return b_return;
 }
 

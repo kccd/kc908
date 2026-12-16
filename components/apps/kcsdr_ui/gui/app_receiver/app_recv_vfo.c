@@ -1,3 +1,4 @@
+#include "../common/ui_text_fit.h"
 #include"app_recv_vfo.h"
 #include "app_recv_encode_down.h"
 
@@ -222,7 +223,9 @@ static void recvDesPeakListDescrp_init(void)
 {
 	apprecv_ch->ch_Descrp_obj = lv_label_create(apprecv_ch->ch_father_obj, NULL);
 	lv_obj_set_style(apprecv_ch->ch_Descrp_obj, &apprecv_ch->ch_pageTop_style);
-	lv_label_set_text(apprecv_ch->ch_Descrp_obj,cp_recv_peakList_descrp_str[str_recv.en_lan][APP_CONFIG_NAME]);
+	lv_label_set_long_mode(apprecv_ch->ch_Descrp_obj, LV_LABEL_LONG_BREAK);
+    lv_obj_set_width(apprecv_ch->ch_Descrp_obj, 294);
+    lv_label_set_text(apprecv_ch->ch_Descrp_obj,cp_recv_peakList_descrp_str[str_recv.en_lan][APP_CONFIG_NAME]);
 	lv_obj_set_pos(apprecv_ch->ch_Descrp_obj,485,80);
 }
 static int appRecvReadPeakList(void * param)
@@ -683,7 +686,13 @@ static void create_page_bkrd(uint8_t style)//创建背景 //0 -> ch list  1 -> p
 	}
 	else if(style == 1)
 	{
-		lv_label_set_text(apprecv_ch->ch_pageTopLab_obj,cp_recv_memory_page_top_peakList[str_recv.en_lan][APP_CONFIG_NAME]);
+		bool en = str_recv.en_lan == ENGLISH;
+        lv_obj_t *bar = apprecv_ch->ch_pageTop_obj;
+        lv_label_set_text(apprecv_ch->ch_pageTopLab_obj, en ? "Index" : "频道");
+        ui_column(bar, NULL, en ? "Center[MHz]" : "中心频率[MHz]", 152);
+        ui_column(bar, NULL, en ? "Port" : "端口", 272);
+        ui_column(bar, NULL, en ? "Level[dBm]" : "幅度[dBm]", 383);
+        ui_column(bar, NULL, en ? "Description" : "说明", 620);
 	}
 	lv_obj_align(apprecv_ch->ch_pageTopLab_obj,apprecv_ch->ch_pageTop_obj,LV_ALIGN_IN_LEFT_MID,5,0);
 

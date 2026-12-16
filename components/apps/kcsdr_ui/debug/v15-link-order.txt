@@ -43,14 +43,12 @@ obj/img_lv_demo_music_cover_1_large.o
 obj/img_lv_demo_music_btn_prev.o
 obj/app_tx_common.o
 obj/img_lv_demo_music_icon_4.o
-obj/app_compass.o
 obj/app_recv_vfo.o
 obj/app_itfomt_display.o
 obj/app_recv_demod_chanSave.o
 obj/lv_vdb.o
 obj/i.o
 obj/kcfont16_genp2.o
-obj/app_cps.o
 obj/img_lv_demo_music_corner_left.o
 obj/lv_btnm.o
 obj/lv_draw_line.o
@@ -91,7 +89,6 @@ obj/lv_font.o
 obj/app_src_menu_bsc.o
 obj/lv_style.o
 obj/app_recv_encode_down.o
-obj/app_cps_common.o
 obj/app_recv_antGain.o
 obj/lv_mem.o
 obj/lv_gc.o
@@ -268,7 +265,6 @@ obj/kcfont40_genp3.o
 obj/app_src_rw_txt.o
 obj/kcsdr_ui.o
 obj/lv_font_dejavu_30.o
-obj/app_cps_basic.o
 obj/app_recv_EcdChg.o
 obj/app_source.o
 obj/img_lv_demo_music_cover_2.o
@@ -291,9 +287,7 @@ obj/lv_theme_default.o
 obj/app_recv_peaklist_load.o
 obj/win_msg.o
 obj/app_cfg_init_value.o
-obj/app_cps_dis.o
 obj/app_recv_gainSet.o
-obj/zq_CV.o
 obj/img_lv_demo_music_corner_right_large.o
 obj/gui.o
 obj/lv_draw_rect.o

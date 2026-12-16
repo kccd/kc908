@@ -24,7 +24,6 @@
 #include "../app_spec/app_spec.h"
 #include "../app_transceiver/app_transceiver.h"
 #include "../app_vna/app_vna.h"
-#include "../app_compass/app_compass.h"
 #include "../app_transmitter/app_transmitter.h"
 #include "common.h"
 #include "list.h"
@@ -66,7 +65,6 @@ typedef struct
 	appStr				str_source;
 //	appStr				str_vna;
 	appStr				str_interferometer;
-	appStr				str_compass;
 	appStr				str_transmitter;
 }menuBarStr;
 
@@ -694,7 +692,6 @@ static void menuBar_listInit(void)
 	str_menuBar.str_source.b_isEnable = true;
 //	str_menuBar.str_vna.b_isEnable = false;
 	str_menuBar.str_interferometer.b_isEnable = true;
-	str_menuBar.str_compass.b_isEnable = false;
 	str_menuBar.str_transmitter.b_isEnable = true;
 
 	strfunc_list.head_init(&str_menuHead);
@@ -717,11 +714,6 @@ static void menuBar_listInit(void)
 	{
 		strfunc_menuBar.add(strfunc_app_interferometer.getModeMenu(), &str_menuHead);
 	}
-	if(str_menuBar.str_compass.b_isEnable == true)
-	{
-		strfunc_menuBar.add(strfunc_app_cps.getModeMenu(), &str_menuHead);
-	}
-
 	if(str_menuBar.str_config.b_isEnable == true)
 	{
 		strfunc_menuBar.add(strfunc_app_config.getModeMenu(), &str_menuHead);
@@ -1283,25 +1275,30 @@ static void menuBar_dis(menuStr *pstr_menu, uint8_t index)
 	switch(str_menuBar.en_lev)
 	{
 		case MENU_LEV1:
-		{
-			lv_obj_set_style(str_menuBar.pstr_menuBarUI[index], &menu_background_style[index]);
-			lv_label_set_style(str_menuBar.pstr_menu[index],  &menu_background_style[index]);
-			lv_label_set_text(str_menuBar.pstr_menu[index], pstr_menu->pi8_text);
-			lv_obj_align(str_menuBar.pstr_menu[index],NULL,LV_ALIGN_CENTER, 0, 0);
-		}break;
 		case MENU_LEV2:
-		{
-			lv_obj_set_style(str_menuBar.pstr_menuBarUI[index], &menu_background_style[index]);
-			lv_label_set_style(str_menuBar.pstr_menu[index],  &menu_background_style[index]);
-			lv_label_set_text(str_menuBar.pstr_menu[index], pstr_menu->pi8_text);
-			lv_obj_align(str_menuBar.pstr_menu[index],NULL,LV_ALIGN_CENTER, 0, 0);
-		}break;
 		case MENU_LEV3:
 		{
-			lv_obj_set_style(str_menuBar.pstr_menuBarUI[index], &menu_background_style[index]);
-			lv_label_set_style(str_menuBar.pstr_menu[index],  &menu_background_style[index]);
-			lv_label_set_text(str_menuBar.pstr_menu[index], pstr_menu->pi8_text);
-			lv_obj_align(str_menuBar.pstr_menu[index],NULL,LV_ALIGN_CENTER, 0, 0);
+			lv_obj_t *button = str_menuBar.pstr_menuBarUI[index];
+			lv_obj_t *label = str_menuBar.pstr_menu[index];
+			lv_style_t *style = &menu_background_style[index];
+			const lv_coord_t available = lv_obj_get_width(button) - 4;
+			/* Slots are reused across modes and pages. Always start at normal size. */
+			style->text.font = HX908_MENU_FONT;
+			style->text.letter_space = 1;
+			lv_obj_set_style(button, style);
+			lv_label_set_style(label, style);
+			lv_label_set_text(label, pstr_menu->pi8_text);
+			if (lv_obj_get_width(label) > available)
+			{
+				style->text.letter_space = 0;
+				lv_obj_refresh_style(label);
+				if (lv_obj_get_width(label) > available)
+				{
+					style->text.font = LV_FONT_DEFAULT;
+					lv_obj_refresh_style(label);
+				}
+			}
+			lv_obj_align(label, NULL, LV_ALIGN_CENTER, 0, 0);
 		}break;
 		default:break;
 	}
@@ -1894,7 +1891,6 @@ void into_current_work_mode(uint8_t ui_state)
 		case SPECTRUM:	menuBar_scanning(KEY_NOR_F2_DOWN); break;	//spectrum
 		case SOURCE:	menuBar_scanning(KEY_NOR_F3_DOWN); break;	//source
 		case INTERFEROMETER: menuBar_scanning(KEY_NOR_F4_DOWN);	break;	//interferometer// menuBar_scanning(KEY_NOR_F3_DOWN);
-		case COMPASS:   menuBar_scanning(KEY_NOR_F5_DOWN); break;	//compass
 //		case VNA:	menuBar_scanning(KEY_NOR_F5_DOWN); 	break;	//vna//menuBar_scanning(KEY_NOR_F2_DOWN);
 //		case TRANSMITTER: menuBar_scanning(KEY_NOR_F5_DOWN); break;	//transmitter
 		case CONFIG:menuBar_scanning(KEY_NOR_FUNC_DOWN); break;	//config

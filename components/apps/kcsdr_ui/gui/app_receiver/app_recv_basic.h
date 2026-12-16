@@ -95,6 +95,7 @@ typedef struct{
 	lv_style_t bar_bck_style;
 	lv_style_t menu_num_style;
 	lv_style_t menu_num_style_18;
+	lv_style_t demod_bw_style;
 	lv_style_t menu_num_style_18_forDemodFreq;
 	lv_style_t menu_num_style_18_forDemodFreq_M;
 	lv_style_t menu_style_ob;

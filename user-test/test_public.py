@@ -23,10 +23,17 @@ class PublicTests(unittest.TestCase):
     def test_font_pages(self):
         pages = json.loads((board.HERE / 'fonts/pages.json').read_text(encoding='utf-8'))
         names = {page['name'] for page in pages}
-        self.assertEqual(len(names), 23)
+        self.assertEqual(len(names), 24)
+        self.assertEqual(len(names), len(pages))
+        readout = next(page for page in pages if page['name'] == 'kcfont20_readout')
+        self.assertEqual(readout['height'], 20)
+        self.assertTrue(set('解调带宽幅频上下边电报') <= set(readout['chars']))
+        self.assertTrue(set(map(chr, range(32, 127))) <= set(readout['chars']))
         folder = board.ROOT / 'components/apps/kcsdr_ui/lvgl/lv_fonts'
         for page in pages:
             text = (folder / (page['name'] + '.c')).read_text(encoding='ascii')
+            self.assertEqual(page['bpp'], 4)
+            self.assertIn('.h_px = %d, .bpp = 4,' % page['height'], text)
             self.assertIn('.glyph_cnt = %d,' % len(page['chars']), text)
             self.assertEqual(''.join(sorted(set(page['chars']))), page['chars'])
             if page['link'] != 'NULL':

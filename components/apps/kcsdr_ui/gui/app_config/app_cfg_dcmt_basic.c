@@ -1,3 +1,4 @@
+#include "../common/ui_text_fit.h"
 #include "app_cfg_dcmt_basic.h"
 #include "app_cfg_basic.h"
 #include <string.h>
@@ -43,7 +44,6 @@ static void cfg_out_point(char * txt,int time,int beep_type)
 //	LV_IMG_DECLARE();
 }
 
-extern lv_font_t kcfont24equaldgt;
 static void app_cfg_dcmt_style(void)
 {
 
@@ -53,8 +53,9 @@ static void app_cfg_dcmt_style(void)
 	cfg_dcmt->app_cfg_txtbkrd_style.body.grad_color = LV_COLOR_MAKE(0x36, 0x64, 0x8B);
 	cfg_dcmt->app_cfg_txtbkrd_style.body.main_color = LV_COLOR_MAKE(0x36, 0x64, 0x8B);
 	cfg_dcmt->app_cfg_txtbkrd_style.body.shadow.width= 8;
-	lv_style_copy(&cfg_dcmt->txtkrd_style, &lv_style_plain);
-	cfg_dcmt->txtkrd_style.text.font = &kcfont24equaldgt;
+	lv_style_copy(&cfg_dcmt->txtkrd_style, &cfg_dcmt->app_cfg_txtbkrd_style);
+	/* Keep the filename's font and colour within the 317 px metadata column. */
+	cfg_dcmt->txtkrd_style.text.letter_space = 1;
 
 	lv_style_copy(&cfg_dcmt->app_cfg_txtbkrd_style_onlyTopic, &cfg_dcmt->app_cfg_txtbkrd_style);
 	cfg_dcmt->app_cfg_txtbkrd_style_onlyTopic.text.color = LV_COLOR_MAKE(0xFF, 0xFF, 0xFF);
@@ -270,7 +271,7 @@ static void cfg_dcmt_refreash(void)
 	create_page_bkrd();
 
 	snprintf(cfg_dcmt->buf_rename_path_top,PATH_SIZE,"%s%s",config_cp_lan_dcmt[str_config.en_lan][APP_CONFIG_NAME],relative_path_str);
-	lv_label_set_text(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top);
+	ui_file_label(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top, 780);
 //	printf_str("now_path=%s,rela_path=%s\n",now_path_str,relative_path_str);
 	cfg_dcmt_create_list(now_path_str,relative_path_str);
 }
@@ -430,7 +431,7 @@ static int cfg_dcmt_enter(void *param)//进入键,
 		lv_obj_del(cfg_dcmt->app_cfg_dcmt_topic);
 		create_page_bkrd();
 		snprintf(cfg_dcmt->buf_rename_path_top,PATH_SIZE,"%s%s",config_cp_lan_dcmt[str_config.en_lan][APP_CONFIG_NAME],relative_path_str);
-		lv_label_set_text(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top);
+		ui_file_label(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top, 780);
 		cfg_dcmt_create_list(now_path_str,relative_path_str);
 		cfg_dcmt->page_index++;
 		cfg_dcmt->now_index[cfg_dcmt->page_index] = 0;
@@ -710,7 +711,7 @@ static int cfg_dcmt_prev(void *param)//返回上一级目录
 		create_page_bkrd();
 
 		snprintf(cfg_dcmt->buf_rename_path_top,PATH_SIZE,"%s%s",config_cp_lan_dcmt[str_config.en_lan][APP_CONFIG_NAME],relative_path_str);
-		lv_label_set_text(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top);
+		ui_file_label(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top, 780);
 //		printf_str("now_path=%s,rela_path=%s\n",now_path_str,relative_path_str);
 		cfg_dcmt_create_list(now_path_str,relative_path_str);
 
@@ -1259,12 +1260,15 @@ static void create_page_bkrd(void)//创建背景
 	lv_obj_set_top(cfg_dcmt->app_cfg_dcmt_topic,true);
 	lv_obj_set_style(cfg_dcmt->app_cfg_dcmt_topic, &lv_style_plain);
 	//创建主题文本
-	cfg_dcmt->app_cfg_dcmt_topic_txt= lv_label_create(cfg_dcmt->app_cfg_dcmt_topic,NULL);
-	lv_label_set_text(cfg_dcmt->app_cfg_dcmt_topic_txt, config_cp_lan_sys_dcmt_topic[str_config.en_lan][APP_CONFIG_NAME]);
-	lv_obj_set_style(cfg_dcmt->app_cfg_dcmt_topic_txt, &cfg_dcmt->app_cfg_txtbkrd_style_onlyTopic);                       /*Set the new style*/
-	lv_obj_set_pos(cfg_dcmt->app_cfg_dcmt_topic_txt, 2 , 4);
-	lv_label_set_body_draw(cfg_dcmt->app_cfg_dcmt_topic_txt,true);
-//	lv_obj_set_hidden(cfg_dcmt->app_cfg_dcmt_topic_txt,true);
+	lv_style_t *header = &cfg_dcmt->app_cfg_txtbkrd_style_onlyTopic;
+    bool en = str_config.en_lan == ENGLISH;
+    lv_obj_t *bar = cfg_dcmt->app_cfg_dcmt_topic;
+    lv_obj_set_style(bar, header);
+    cfg_dcmt->app_cfg_dcmt_topic_txt = ui_column(bar, header, en ? "Start" : "开始", 29);
+    ui_column(bar, header, en ? "Name" : "名称", 265);
+    ui_column(bar, header, en ? "Size" : "大小", 523);
+    ui_column(bar, header, en ? "Date" : "日期", 638);
+    ui_column(bar, header, en ? "Time" : "时间", 738);
 }
 
 void cfg_dcmt_ini(char * now_path)//文件接口 ,初始化
@@ -1310,7 +1314,7 @@ void cfg_dcmt_ini(char * now_path)//文件接口 ,初始化
     snprintf(rootBuf,100,"%s/",config_cp_lan_sys_dcmt_root[str_config.en_lan][APP_CONFIG_NAME]);
 
 	snprintf(cfg_dcmt->buf_rename_path_top,PATH_SIZE,"%s%s",config_cp_lan_dcmt[str_config.en_lan][APP_CONFIG_NAME],rootBuf);
-	lv_label_set_text(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top);
+	ui_file_label(cfg_dcmt->app_cfg_chart_dcmt_top_txt, cfg_dcmt->buf_rename_path_top, 780);
 	cfg_dcmt_create_list(now_path,rootBuf);
 }
 
@@ -1438,8 +1442,8 @@ void cfg_dcmt_create_list(char * now_path , char * relative_path )//cfg_dcmt_lis
 
 			snprintf(file_buf,PATH_SIZE,"%s/",buf_file_name_temp[j]);
 			dcmt_disp_obj[j] = lv_label_create(dcmt_background[j],NULL);
-			lv_label_set_text(dcmt_disp_obj[j], file_buf);                  /*Modify the Label's text*/
-			lv_obj_set_style(dcmt_disp_obj[j], &cfg_dcmt->app_cfg_txtbkrd_style);                       /*Set the new style*/
+			lv_obj_set_style(dcmt_disp_obj[j], &cfg_dcmt->app_cfg_txtbkrd_style);
+			ui_file_label(dcmt_disp_obj[j], file_buf, 716);
 			lv_obj_align(dcmt_disp_obj[j],dcmt_bckSymbol[j],LV_ALIGN_OUT_RIGHT_MID,20,0);
 
 			p=(cfg_dcmt_list *)malloc(sizeof(cfg_dcmt_list));
@@ -1463,8 +1467,8 @@ void cfg_dcmt_create_list(char * now_path , char * relative_path )//cfg_dcmt_lis
 
 			snprintf(file_buf,PATH_SIZE,"%s",buf_file_name_temp[j]);
 			dcmt_disp_obj[j] = lv_label_create(dcmt_background[j],NULL);
-			lv_label_set_text(dcmt_disp_obj[j], file_buf);                  /*Modify the Label's text*/
-			lv_obj_set_style(dcmt_disp_obj[j], &cfg_dcmt->app_cfg_txtbkrd_style);                       /*Set the new style*/
+			lv_obj_set_style(dcmt_disp_obj[j], &cfg_dcmt->app_cfg_txtbkrd_style);
+			ui_file_label(dcmt_disp_obj[j], file_buf, 416);
 			lv_obj_align(dcmt_disp_obj[j],dcmt_bckSymbol[j],LV_ALIGN_OUT_RIGHT_MID,20,0);
 
 
