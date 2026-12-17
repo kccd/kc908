@@ -117,7 +117,7 @@ make package-github VERSION=1.0.11-rc1 &&
 | [device-tree](device-tree/) | 设备树入口及五个包含文件 |
 | [rootfs](rootfs/) | 根文件系统配置与外部输入说明 |
 | [toolchain](toolchain/) | 工具链、离线开发依赖和构建说明 |
-| [fpga](fpga/) | 两份原样位流及独立许可 |
+| [fpga](fpga/) | 两份 FPGA 位流及独立许可 |
 | [sdk](sdk/) | Qt 5 打包工具和设备端共用的编解码实现 |
 | [user-test](user-test/) | 离线测试、应用和板级构建、运行时换载及打包工具 |
 
@@ -139,8 +139,16 @@ python3 user-test/fonts/generate.py /path/to/NotoSansCJKsc-Regular.otf
 
 用户程序、SDK 和 `user-test` 工具中的自有软件，按 [GNU Affero General Public License 第 3 版](LICENSE)（`AGPL-3.0-only`）发布。分发修改版时请保留相应声明并遵守源代码提供义务。修改后的程序如支持远程网络交互，须按照第 13 条向与其远程交互的用户显著提供相应源码获取方式。
 
-第三方代码、字体及资源保留其各自许可，见 [第三方声明](THIRD_PARTY.md)。独立发布的 FPGA 二进制仅允许在 KC908 上使用和随 KC908 固件原样再分发，详见 [FPGA 许可](fpga/LICENSE.md)。FPGA 设计源码及 Vivado 工程未公开。
+### FPGA 和 MCU 固件
 
-Linux 内核遵循 [linux/COPYING](linux/COPYING) 和相关文件声明。独立驱动按各文件中的 GPL 声明处理。第三方代码、设备树、资源与位流请先核验各自的分发条件。
+两份 [FPGA 位流](fpga/LICENSE.md)及依赖包中的[加密冷启动位流和两份 MCU 固件](toolchain/inputs/HARDWARE-LICENSE.md)分别适用独立的硬件许可。目标设备仍限 KC908。允许逆向工程、反编译、修改、单独发布和镜像，也可随 KC908 固件、源码或设备分发原版和修改版。
 
-三份硬件固件仅用于 KC908，随固件原样再分发的条件见 [硬件固件许可](toolchain/inputs/HARDWARE-LICENSE.md)。第三方目标库和系统组件保留各自的原许可。
+原版固件仅允许免费分发，不得直接或变相收费。对固件功能、逻辑或性能作出实质性修改的版本，允许免费或收费分发。修改版应明确标识为非官方版本，不得冒充官方固件。
+
+硬件许可允许仅分发二进制修改版。鼓励自愿开源自行创作的代码和分享补丁。硬件许可不改变应用程序、SDK、构建工具及其他软件的源码义务。原厂 FPGA、MCU 工程和密钥不在上述硬件许可授权范围内。
+
+原版摘要用于识别官方文件。当前构建工具仍校验仓库随附文件的完整性，修改后的文件可能无法直接通过原版校验。
+
+### 内核与第三方组件
+
+Linux 内核遵循 [linux/COPYING](linux/COPYING) 和源码声明。独立驱动按各文件中的 GPL 声明处理。第三方代码、目标库、字体、设备树和系统组件保留各自许可，见[第三方声明](THIRD_PARTY.md)。
