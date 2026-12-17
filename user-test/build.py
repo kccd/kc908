@@ -13,6 +13,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 import board
+import custom_firmware as custom
 import devkit
 import notice
 
@@ -66,9 +67,11 @@ def build_rootfs(inputs, github=False):
     Path('rootfs.cpio').write_bytes(archive)
 
 
-def initramfs(inputs, modules):
+def initramfs(inputs, modules, images):
+    manual = images.get(custom.FPGA)
+    digest = hashlib.sha256(manual).hexdigest() if manual else ''
     run('sh', RUNTIME / 'bundle.sh', 'kcsdr_ui', 'kcsdr_system',
-        HERE.parent / 'fpga/kc908_test.bit.bin', 'key-bundle')
+        HERE.parent / 'fpga/kc908_test.bit.bin', 'key-bundle', digest)
     update = 'etc/init.d/update_rootfs.sh'
     entries = [('init', 0o100755, (inputs / 'init').read_bytes()),
                ('test-modules', 0o40755, b''), ('key-bundle', 0o40755, b''),
@@ -80,6 +83,8 @@ def initramfs(inputs, modules):
         mode = 0o100400 if name in ('hx9508.bit.bin', 'SHA256SUMS') else 0o100700
         path = Path('key-bundle') / name
         entries.append((str(path), mode, path.read_bytes()))
+    if manual:
+        entries.append(('key-bundle/custom.bit.bin', 0o100400, manual))
     archive = Path('key.cpio')
     archive.write_bytes(newc(entries))
 
@@ -109,7 +114,7 @@ def payloads(header):
             ('kcsdr_system', 0), ('kcsdr_ui', header[94])]
 
 
-def package(version):
+def package(version, images=None):
     sdk = HERE.parent / 'sdk'
     run('moc', sdk / 'package_linux.h', '-o', 'moc_package.cpp')
     flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'Qt5Widgets'])
@@ -130,7 +135,7 @@ def package(version):
         size, = struct.unpack_from('<I', header, 32 + 8 * i)
         if Path(name).stat().st_size + extra != size:
             raise ValueError('Package payload size mismatch: ' + name)
-    return release, notice.update(raw, release, version)
+    return release, notice.update(raw, release, version, custom.warning(images))
 
 
 def verify_sdk_package(release, version):
@@ -189,7 +194,11 @@ def main():
     mode.add_argument('--development', action='store_true', help='Offline test package only')
     mode.add_argument('--github', action='store_true',
                       help='Build an upgrade with bundled inputs and the repository SDK')
+    parser.add_argument('--custom-firmware', action='store_true',
+                        help='Use selected local runtime FPGA and MCU images for --github')
     args = parser.parse_args()
+    if args.custom_firmware and not args.github:
+        parser.error('--custom-firmware requires --github')
     bundled = args.github or args.development
     if bundled:
         if args.output or args.build_board:
@@ -210,11 +219,15 @@ def main():
         parser.error('--build-board requires a full package')
     if args.build_board and not bundled and not os.getenv('KC908_INITRAMFS'):
         parser.error('Set KC908_INITRAMFS to an authorized, matching base initramfs')
+    images = {}
+    if args.custom_firmware:
+        images = custom.load(HERE.parent / 'custom-firmware', dict(board.manifest('inputs.sha256')))
     mkimage = board.tools(apps_only)
     root = HERE.parent
     target = (args.output or root / 'build' / (args.version or 'apps') / 'sdr_908.kc').absolute()
     if args.github:
-        target = root / 'build' / 'github' / args.version / 'sdr_908.kc'
+        folder = 'github-custom' if images else 'github'
+        target = root / 'build' / folder / args.version / 'sdr_908.kc'
         os.environ.pop('KC908_PACK_KEY_FILE', None)
         print('Building a KC908 upgrade with the repository SDK and bundled inputs.', flush=True)
     if args.development:
@@ -259,11 +272,14 @@ def main():
                 os.chdir(work)
                 for name in ('kernel.bin', 'system.dtb', 'fpga.bit.bin',
                              'rtthread.bin', 'HX9580_RBDrive.bin'):
-                    shutil.copyfile(inputs / name, name)
+                    if name in (custom.PM, custom.RF) and name in images:
+                        Path(name).write_bytes(images[name])
+                    else:
+                        shutil.copyfile(inputs / name, name)
                 build_rootfs(inputs, args.github)
-                initramfs(inputs, modules)
+                initramfs(inputs, modules, images)
                 build_fit(mkimage)
-                release, digest = package(args.version)
+                release, digest = package(args.version, images)
                 verify(release, digest)
                 if args.github:
                     verify_sdk_package(release, args.version)

@@ -56,19 +56,22 @@ def validate(data, expected_version=None):
         raise ValueError('Package length or checksum mismatch')
 
 
-def notice(language):
+def notice(language, prefix=''):
     text = (HERE / ('notice.' + language)).read_text(encoding='utf-8').rstrip('\n')
+    if prefix:
+        text = (prefix + '\n' + text).rstrip('\n')
     encoded = text.encode('utf-8')
     if len(encoded) >= SLOT or b'\0' in encoded:
         raise ValueError('Invalid notice for ' + language)
     return encoded.ljust(SLOT, b'\0')
 
 
-def update(source, target, expected_version=None):
+def update(source, target, expected_version=None, warnings=None):
     original = source.read_bytes()
     validate(original, expected_version)
     data = bytearray(original)
-    data[HEADER:END] = notice('en') + notice('zh')
+    warnings = warnings or {}
+    data[HEADER:END] = b''.join(notice(lang, warnings.get(lang, '')) for lang in ('en', 'zh'))
     struct.pack_into('<H', data, 92, checksum(data))
     validate(data, expected_version)
     if data[:92] != original[:92] or data[94] != original[94] or data[END:] != original[END:]:

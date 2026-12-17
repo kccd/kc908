@@ -4,6 +4,17 @@ set -eu
 cd /run/key-live
 trap 'r=$?; echo KEY-LIVE-RC=$r' EXIT
 ui=$1
+# Resolve the request while the requesting UI and its PID marker are alive.
+manual_sha=@MANUAL_SHA@
+automatic=0
+bit=hx9508.bit.bin
+if [ -f auto-pid ]; then
+    test "$(cat auto-pid)" = "$ui"
+    automatic=1
+elif [ -n "$manual_sha" ]; then
+    bit=custom.bit.bin
+    printf '%s  %s\n' "$manual_sha" "$bit" | sha256sum -c -
+fi
 engine=$(pidof kcsdr_system)
 test "$(pidof kcsdr_ui)" = "$ui"
 test "$(readlink "/proc/$engine/exe")" = /bin/kcsdr_system
@@ -57,7 +68,7 @@ echo 0 > "$x/enable_aes"
 test "$(cat "$x/enable_aes")" = 0
 exec 3>/dev/xdevcfg
 test "$(cat "$x/prog_done")" = 0
-dd if=hx9508.bit.bin bs=2775616 count=1 >&3
+dd if="$bit" bs=2775616 count=1 >&3
 for i in 1 2 3; do [ "$(cat "$x/prog_done")" != 1 ] || break; sleep 1; done
 test "$(cat "$x/prog_done")" = 1
 exec 3>&-
@@ -93,7 +104,7 @@ fi
 cd /
 # Manual picker resumes the spectrum. Automatic recovery reads the saved
 # startup mode without touching persistent settings or the manual marker.
-if [ -f /run/key-live/auto-pid ] && [ "$(cat /run/key-live/auto-pid)" = "$ui" ]; then
+if [ "$automatic" -eq 1 ]; then
     echo 'KC908 AUTO resume saved startup mode'
 else
     : > /run/key-live/resume-spectrum

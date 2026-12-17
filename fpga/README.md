@@ -11,4 +11,6 @@
 
 构建完整固件时，`user-test/runtime/bundle.sh` 会核验仓库内的运行时位流，并将它复制到启动归档中的 `hx9508.bit.bin`。名称变化不改变其许可。冷启动加密位流位于 `toolchain/inputs/hardware.tar.xz`，适用[硬件固件许可](../toolchain/inputs/HARDWARE-LICENSE.md)。
 
+手动换载自定义位流时，将已生成的明文文件放到 `custom-firmware/kc908_test.bit.bin`，按[自定义固件说明](../custom-firmware/README.md)启用打包。此时 `hx9508.bit.bin` 仍用于自动恢复，Shift+2 单独校验并加载 `custom.bit.bin`。
+
 许可中的摘要只识别原版。构建脚本仍按原版摘要校验输入。许可方未随这些位流提供原始设计源码、Vivado 工程或密钥。

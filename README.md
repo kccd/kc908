@@ -101,11 +101,24 @@ make package-github VERSION=1.0.11-rc1 &&
 >
 > `make package-test` 只生成 `.kc.test-only` 离线测试文件，不能代替完整包，请勿改名刷写。`make VERSION=...` 和 `make package-board` 属于需要额外输入的传统流程。
 
+### 可选：打包自定义 FPGA 和 MCU 固件
+
+把已编译好的 `kc908_test.bit.bin`（Shift+2 明文位流）、`rtthread.bin`（电源管理 MCU）、`HX9580_RBDrive.bin`（射频板 MCU）中的一份或多份放入 [custom-firmware/](custom-firmware/README.md)。在仓库根目录运行以下命令。
+
+```bash
+make package-github VERSION=1.0.12-test CUSTOM_FIRMWARE=1 &&
+  sha256sum build/github-custom/1.0.12-test/sdr_908.kc
+```
+
+仅本次命令显式启用的替换生效。未提供的部件使用随附固件。常规构建忽略该目录。原厂加密冷启动位流、FSBL、U-Boot 和采集故障自动恢复所用的明文位流均保持原有来源。自定义包会在升级说明中标注非官方版本及所选部件。
+
+**MCU 在升级时写入，重启无法撤销。** 构建成功仅说明文件通过打包检查，硬件适配仍需单独验证。请先阅读[输入格式、限制与恢复说明](custom-firmware/README.md)。
+
 ### 版本号和升级说明
 
 版本号以数字开头，支持英文字母、数字及分隔符 `.`、`-`、`_`、`+`。分隔符不能相邻或结尾。可带一个 `v` 或 `V` 前缀，打包前会去掉，剩余部分最长 23 个 ASCII 字符。建议直接使用不带前缀的版本号，例如 `1.2.3`。
 
-升级说明默认留空。可按需编辑 `user-test/notice.zh` 与 `user-test/notice.en`，每种语言限 511 个 UTF-8 字节。
+常规包升级说明默认留空。可按需编辑 `user-test/notice.zh` 与 `user-test/notice.en`，每种语言限 511 个 UTF-8 字节。
 
 ## 目录
 
@@ -147,7 +160,7 @@ python3 user-test/fonts/generate.py /path/to/NotoSansCJKsc-Regular.otf
 
 硬件许可允许仅分发二进制修改版。鼓励自愿开源自行创作的代码和分享补丁。硬件许可不改变应用程序、SDK、构建工具及其他软件的源码义务。原厂 FPGA、MCU 工程和密钥不在上述硬件许可授权范围内。
 
-原版摘要用于识别官方文件。当前构建工具仍校验仓库随附文件的完整性，修改后的文件可能无法直接通过原版校验。
+原版摘要用于识别官方文件。构建工具仍校验仓库随附文件的完整性。替换明文位流和 MCU 固件请使用[自定义输入目录](custom-firmware/README.md)，无需改动原版文件或校验清单。
 
 ### 内核与第三方组件
 

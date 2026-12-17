@@ -1,4 +1,6 @@
 /build/
+/custom-firmware/*
+!/custom-firmware/README.md
 /components/libs/
 *.key
 *.pem

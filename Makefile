@@ -35,11 +35,26 @@ package-board:
 	@test -n "$$KC908_PACKAGE_VERSION" || { echo "Specify VERSION" >&2; exit 2; }
 	python3 -B user-test/build.py --build-board --version "$$KC908_PACKAGE_VERSION"
 
+# Only a command-line setting can select hardware overrides.
+override KC908_CUSTOM_FLAG :=
+ifeq ($(origin CUSTOM_FIRMWARE),command line)
+ifeq ($(CUSTOM_FIRMWARE),1)
+override KC908_CUSTOM_FLAG := --custom-firmware
+ifneq ($(MAKECMDGOALS),package-github)
+$(error CUSTOM_FIRMWARE=1 requires package-github)
+endif
+else ifneq ($(CUSTOM_FIRMWARE),0)
+$(error CUSTOM_FIRMWARE must be 0 or 1)
+endif
+endif
+unexport CUSTOM_FIRMWARE
+MAKEOVERRIDES := $(filter-out CUSTOM_FIRMWARE=%,$(MAKEOVERRIDES))
+
 .PHONY: package-github
 package-github: export KC908_PACKAGE_VERSION := $(value VERSION)
 package-github:
 	@test -n "$$KC908_PACKAGE_VERSION" || { echo "Specify VERSION" >&2; exit 2; }
-	python3 -B user-test/build.py --github --version "$$KC908_PACKAGE_VERSION"
+	python3 -B user-test/build.py --github $(KC908_CUSTOM_FLAG) --version "$$KC908_PACKAGE_VERSION"
 
 .PHONY: package-test
 package-test: export KC908_PACKAGE_VERSION := $(value VERSION)

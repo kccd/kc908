@@ -1,8 +1,8 @@
 #!/bin/sh
 # Assemble the private initramfs directory. This script never runs board helpers.
 set -eu
-if [ "$#" -ne 4 ]; then
-    echo "usage: $0 kcsdr_ui kcsdr_system kc908_test.bit.bin new-key-bundle-dir" >&2
+if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
+    echo "usage: $0 kcsdr_ui kcsdr_system kc908_test.bit.bin new-key-bundle-dir [manual-sha256]" >&2
     exit 2
 fi
 ui=$1
@@ -26,7 +26,12 @@ compile key_live_service key-worker
 compile stop_dma stop-dma
 compile panel_init panel-init
 compile reset_release reset-release
-cp "$here/switch.sh" "$stage/switch.sh"
+manual_sha=${5:-}
+if [ -n "$manual_sha" ]; then
+    test "${#manual_sha}" -eq 64
+    case "$manual_sha" in *[!a-f0-9]*) exit 2 ;; esac
+fi
+sed "s/@MANUAL_SHA@/$manual_sha/" "$here/switch.sh" > "$stage/switch.sh"
 cp "$bit" "$stage/hx9508.bit.bin"
 sed -e "s/@UI_SHA@/$(hash "$ui")/" -e "s/@ENGINE_SHA@/$(hash "$engine")/" \
     "$here/arm.sh.in" > "$stage/arm.sh"
